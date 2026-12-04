@@ -48,11 +48,13 @@ src/
       infrastructure/     Adaptadores: implementan los puertos.
       presentation/       Componentes, hooks y textos de la interfaz.
       composition/        Raíz de composición del navegador.
+      testing/            Dobles de prueba del módulo.
       index.ts            API pública para páginas y navegador.
       server.ts           API pública para servidor y raíz de composición.
   shared/                 Código sin negocio, usable por cualquier módulo.
     ui/                   Componentes genéricos.
     lib/                  Utilidades (formato de números, etc.).
+    testing/              Utilidades genéricas para pruebas.
 docs/                     Documentación.
 ```
 
@@ -156,6 +158,43 @@ texto en español vive solo en `presentation/messages.ts`.
 - **Errores esperados** (archivo rechazado) se devuelven como resultado
   (`{ ok: false, reason }`), no como excepción.
 
+## Pruebas
+
+Toda funcionalidad se entrega con sus pruebas unitarias, en el mismo cambio.
+Un cambio sin pruebas no está terminado.
+
+- **Herramientas:** Vitest, con Testing Library para componentes y hooks.
+- **Ubicación:** cada prueba vive junto al archivo que prueba, con el mismo
+  nombre y el sufijo `.test.ts` o `.test.tsx`.
+- **Idioma:** las descripciones (`describe`, `it`) van en español y dicen el
+  comportamiento esperado, no el nombre de la función.
+- **Entorno:** el entorno por defecto simula el navegador (jsdom). Las pruebas
+  de código de servidor empiezan con `// @vitest-environment node`.
+
+Qué se prueba en cada capa y con qué se sustituyen sus dependencias:
+
+| Capa | Qué se prueba | Dependencias |
+| --- | --- | --- |
+| `domain` | Cada regla, con sus casos límite | Ninguna |
+| `application` | Cada caso de uso: camino correcto, rechazos y errores | Puertos sustituidos por dobles en memoria |
+| `infrastructure` | Que cada adaptador cumple su puerto | El recurso real si es local (carpeta temporal); la librería externa simulada si es un servicio |
+| `presentation` | Lo que el usuario ve y puede hacer | Un doble del puerto, nunca un adaptador real |
+| `composition`, `server.ts` | Que se elige el adaptador correcto | Variables de entorno simuladas |
+| `app/` | La traducción HTTP: códigos de estado y cuerpo | La API pública del módulo simulada |
+
+Los dobles de prueba reutilizables de un módulo van en su carpeta `testing/`
+(por ejemplo `FakeFileUploader`); los genéricos, en `src/shared/testing/`.
+
+### Cómo se hace cumplir
+
+`npm run test:coverage` falla si la cobertura baja de 90 % en líneas,
+funciones y sentencias, o de 85 % en ramas. `npm run check` ejecuta linter,
+tipos y pruebas con cobertura; debe pasar antes de cada commit.
+
+Las únicas exclusiones de cobertura son los archivos de puertos (solo tipos) y
+`src/app/layout.tsx` (sin lógica propia). Agregar otra exclusión requiere
+justificarla en `vitest.config.mts`.
+
 ## Cómo agregar un módulo
 
 1. Crear `src/modules/<nombre>/` con las carpetas `domain`, `application/ports`,
@@ -164,7 +203,8 @@ texto en español vive solo en `presentation/messages.ts`.
 3. Implementar los adaptadores en `infrastructure`.
 4. Exponer lo necesario en `index.ts` (navegador) y `server.ts` (servidor).
 5. Conectar las rutas en `src/app/`, sin lógica de negocio.
-6. Ejecutar `npm run lint` y agregar el módulo a la tabla de abajo.
+6. Escribir las pruebas de cada capa junto a su archivo (ver "Pruebas").
+7. Ejecutar `npm run check` y agregar el módulo a la tabla de abajo.
 
 ## Módulos
 
@@ -181,7 +221,8 @@ los formatos que exige cada dependencia.
 
 ## Pendientes conocidos
 
-- No hay pruebas automatizadas. El dominio y los casos de uso están aislados
-  para poder probarse sin navegador; falta elegir la herramienta y escribirlas.
+- Las pruebas son unitarias. No hay pruebas de extremo a extremo en un
+  navegador real ni integración continua que ejecute `npm run check` en cada
+  push.
 - La ruta de subida directa a Vercel Blob no exige sesión y no se ha probado
   contra un almacén real.

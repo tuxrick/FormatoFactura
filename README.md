@@ -25,6 +25,11 @@ subidos se guardan en la carpeta `.uploads/`.
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Compilación de producción |
 | `npm run lint` | Linter, incluidas las reglas de arquitectura |
+| `npm run typecheck` | Verificación de tipos |
+| `npm test` | Pruebas unitarias |
+| `npm run test:watch` | Pruebas en modo observación |
+| `npm run test:coverage` | Pruebas con cobertura; falla bajo el mínimo |
+| `npm run check` | Linter, tipos y pruebas con cobertura. Ejecutar antes de cada commit |
 
 ## Configuración
 
@@ -37,4 +42,7 @@ subidos se guardan en la carpeta `.uploads/`.
 
 Monolito modular con arquitectura hexagonal en cada módulo. Antes de escribir
 código, lee [docs/architecture.md](docs/architecture.md): define las capas, las
-reglas de dependencia y cómo agregar un módulo.
+reglas de dependencia, cómo se prueba cada capa y cómo agregar un módulo.
+
+Toda funcionalidad se entrega con sus pruebas unitarias, junto al archivo que
+prueban (`*.test.ts`).

@@ -23,5 +23,12 @@ modular con arquitectura hexagonal por módulo (`src/modules/<nombre>/` con
 `domain`, `application`, `infrastructure`, `presentation`, `composition`).
 Las dependencias apuntan solo hacia el dominio y cada módulo se importa
 únicamente por `@/modules/<nombre>` o `@/modules/<nombre>/server`.
-`npm run lint` verifica estas reglas; debe pasar antes de dar un cambio por
-terminado. Si un cambio altera la arquitectura, actualiza el documento.
+Si un cambio altera la arquitectura, actualiza el documento.
+
+## Pruebas
+
+Toda funcionalidad se entrega con sus pruebas unitarias en el mismo cambio:
+un archivo `*.test.ts(x)` junto al archivo probado, con descripciones en
+español (ver la sección "Pruebas" de `docs/architecture.md`). Antes de dar un
+cambio por terminado debe pasar `npm run check` (linter, tipos y pruebas con
+cobertura mínima).

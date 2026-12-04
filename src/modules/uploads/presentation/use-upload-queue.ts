@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAbortError } from "@/shared/lib/abort";
 import type { FileUploader } from "../application/ports/file-uploader";
 import { findRejectionReason } from "../domain/invoice-file-policy";
 import { UploadFailure, type UploadFailureReason } from "../domain/upload-failure";
@@ -16,10 +17,6 @@ export interface UploadItem {
   progress: number;
   /** Why the upload failed or was rejected; null otherwise. */
   reason: UploadFailureReason | null;
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
 }
 
 function fingerprint(file: File): string {
