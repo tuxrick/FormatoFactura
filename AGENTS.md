@@ -15,3 +15,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Arquitectura del proyecto
+
+Antes de escribir o mover código, lee `docs/architecture.md` y síguelo: monolito
+modular con arquitectura hexagonal por módulo (`src/modules/<nombre>/` con
+`domain`, `application`, `infrastructure`, `presentation`, `composition`).
+Las dependencias apuntan solo hacia el dominio y cada módulo se importa
+únicamente por `@/modules/<nombre>` o `@/modules/<nombre>/server`.
+`npm run lint` verifica estas reglas; debe pasar antes de dar un cambio por
+terminado. Si un cambio altera la arquitectura, actualiza el documento.

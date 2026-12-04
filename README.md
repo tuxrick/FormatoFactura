@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FormatoFactura
 
-## Getting Started
+Aplicación web para subir facturas (PDF o imagen) y obtenerlas en el formato
+que exige cada dependencia de gobierno. Hecha con Next.js y pensada para
+desplegarse en Vercel.
 
-First, run the development server:
+## Estado
+
+Implementado: página para arrastrar y subir archivos, con validación de formato
+y tamaño. Pendiente: extracción de datos, plantillas por dependencia,
+generación del documento e inicio de sesión.
+
+## Desarrollo
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La aplicación queda en http://localhost:3000. En desarrollo los archivos
+subidos se guardan en la carpeta `.uploads/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Compilación de producción |
+| `npm run lint` | Linter, incluidas las reglas de arquitectura |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Configuración
 
-## Learn More
+| Variable | Valor | Uso |
+| --- | --- | --- |
+| `NEXT_PUBLIC_UPLOAD_DRIVER` | `blob` | Sube los archivos directo a Vercel Blob. Necesario en Vercel. Sin definir, se usa el disco local. |
+| `BLOB_READ_WRITE_TOKEN` | (lo define Vercel) | Credencial del almacén de Vercel Blob. |
 
-To learn more about Next.js, take a look at the following resources:
+## Arquitectura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Monolito modular con arquitectura hexagonal en cada módulo. Antes de escribir
+código, lee [docs/architecture.md](docs/architecture.md): define las capas, las
+reglas de dependencia y cómo agregar un módulo.

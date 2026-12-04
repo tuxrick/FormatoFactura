@@ -5,7 +5,7 @@
  * ground. The single hue (--color-signal) is reserved for upload progress and
  * the drop target while a file is being dragged over it.
  */
-@theme inline {
+@theme {
   --color-ground: #f2f4f7;
   --color-surface: #ffffff;
   --color-raised: #eeeeee;
@@ -24,14 +24,16 @@
   --radius-card: 8px;
   --radius-control: 6px;
   --radius-chip: 4px;
+}
 
+@theme inline {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
 }
 
 body {
   background: var(--color-ground);
   color: var(--color-ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-size: 14px;
   line-height: 20px;
 }
@@ -39,54 +41,4 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
-}
-
-@layer components {
-  /*
-   * Upload screen grid. Desktop sum: 320 (drop zone) + 12 (gap) + 768 (list)
-   * = 1100, the width of the centred column.
-   */
-  .upload-layout {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  @media (min-width: 1024px) {
-    .upload-layout[data-has-files="true"] {
-      grid-template-columns: 320px minmax(0, 1fr);
-    }
-  }
-
-  /* One row per file: name | size | status | action. */
-  .file-row {
-    display: grid;
-    align-items: center;
-    column-gap: 16px;
-    min-height: 44px;
-    padding: 0 20px;
-    grid-template-columns: minmax(0, 1fr) 72px 144px 76px;
-    grid-template-areas: "name size status action";
-  }
-  .file-row + .file-row {
-    border-top: 1px solid var(--color-rule);
-  }
-  .file-row > .file-name { grid-area: name; }
-  .file-row > .file-size { grid-area: size; text-align: right; }
-  .file-row > .file-status { grid-area: status; }
-  .file-row > .file-action { grid-area: action; justify-self: end; }
-
-  /* Below 640px a row becomes two lines: name over size and status. */
-  @media (max-width: 639px) {
-    .file-row {
-      padding: 10px 16px;
-      row-gap: 4px;
-      column-gap: 12px;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas:
-        "name name action"
-        "size status action";
-    }
-    .file-row > .file-size { text-align: left; }
-    .file-header { display: none; }
-  }
 }

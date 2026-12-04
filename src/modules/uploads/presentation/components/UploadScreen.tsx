@@ -1,15 +1,19 @@
 "use client";
 
-import {
-  ACCEPTED_FORMATS_LABEL,
-  MAX_FILE_SIZE_LABEL,
-} from "../constants";
+import type { FileUploader } from "../../application/ports/file-uploader";
+import { UPLOAD_MESSAGES } from "../messages";
 import { useUploadQueue } from "../use-upload-queue";
 import { DropZone } from "./DropZone";
 import { FileList } from "./FileList";
 
-export function UploadScreen() {
-  const { items, addFiles, retry, remove } = useUploadQueue();
+import styles from "./UploadScreen.module.css";
+
+interface UploadScreenProps {
+  uploader: FileUploader;
+}
+
+export function UploadScreen({ uploader }: UploadScreenProps) {
+  const { items, addFiles, retry, remove } = useUploadQueue(uploader);
   const hasFiles = items.length > 0;
 
   return (
@@ -18,10 +22,10 @@ export function UploadScreen() {
         Subir facturas
       </h1>
       <p className="mt-1 text-muted">
-        {ACCEPTED_FORMATS_LABEL}. Hasta {MAX_FILE_SIZE_LABEL} por archivo.
+        {UPLOAD_MESSAGES.acceptedFiles}
       </p>
 
-      <div className="upload-layout mt-6" data-has-files={hasFiles}>
+      <div className={`${styles.layout} mt-6`} data-has-files={hasFiles}>
         <DropZone onFiles={addFiles} compact={hasFiles} />
         {hasFiles && <FileList items={items} onRetry={retry} onRemove={remove} />}
       </div>

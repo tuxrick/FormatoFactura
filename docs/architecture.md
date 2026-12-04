@@ -1,0 +1,187 @@
+# Arquitectura
+
+FormatoFactura recibe facturas (PDF o imagen), extrae sus datos y genera el
+documento con el formato que exige cada dependencia de gobierno.
+
+Este documento define cómo se organiza el código y qué reglas debe cumplir todo
+cambio. Las reglas de dependencias no son una convención: `npm run lint` falla
+si se rompen.
+
+## Patrón
+
+**Monolito modular con arquitectura hexagonal (puertos y adaptadores) en cada
+módulo.**
+
+- **Monolito modular:** una sola aplicación Next.js desplegada en Vercel,
+  dividida en módulos de negocio independientes. Cada módulo se puede entender,
+  probar y cambiar sin leer los demás.
+- **Hexagonal:** dentro de cada módulo, las reglas de negocio no conocen a
+  Next.js, React, Vercel ni ningún proveedor. Todo lo externo (almacenamiento,
+  IA, base de datos) entra por una interfaz (puerto) y se implementa en un
+  adaptador intercambiable.
+
+Por qué este patrón y no otro:
+
+- El proyecto depende de servicios que van a cambiar o convivir: almacenamiento
+  local y Vercel Blob hoy; después un proveedor de extracción con IA, una base
+  de datos y una plantilla por dependencia de gobierno. Con puertos, cambiar o
+  agregar uno es escribir un adaptador, sin tocar reglas de negocio ni pantallas.
+- Las reglas (qué archivo se acepta, cómo se valida una factura, qué campos
+  exige cada formato) son lo más valioso y lo que más conviene probar. Al ser
+  TypeScript puro se prueban sin navegador ni servidor.
+- Un monolito basta para el volumen esperado y evita el costo operativo de
+  microservicios. Si un módulo necesitara separarse, su API pública ya marca
+  la frontera.
+
+## Estructura de carpetas
+
+```
+src/
+  app/                    Rutas de Next.js. Solo enrutan y traducen HTTP.
+    api/uploads/...       Route handlers: delegan en el módulo.
+    layout.tsx, page.tsx
+  modules/
+    uploads/              Un módulo de negocio.
+      domain/             Reglas y tipos del negocio. TypeScript puro.
+      application/        Casos de uso y puertos (interfaces).
+        ports/
+      infrastructure/     Adaptadores: implementan los puertos.
+      presentation/       Componentes, hooks y textos de la interfaz.
+      composition/        Raíz de composición del navegador.
+      index.ts            API pública para páginas y navegador.
+      server.ts           API pública para servidor y raíz de composición.
+  shared/                 Código sin negocio, usable por cualquier módulo.
+    ui/                   Componentes genéricos.
+    lib/                  Utilidades (formato de números, etc.).
+docs/                     Documentación.
+```
+
+## Capas de un módulo
+
+| Capa | Contiene | Puede importar |
+| --- | --- | --- |
+| `domain` | Reglas, tipos y errores del negocio | Nada (ni frameworks ni otras capas) |
+| `application` | Casos de uso y puertos | `domain` |
+| `infrastructure` | Adaptadores de los puertos (disco, Vercel Blob, IA, base de datos) | `application`, `domain`, librerías externas |
+| `presentation` | Componentes React, hooks, textos | `application` (puertos y tipos), `domain`, `shared` |
+| `composition`, `index.ts`, `server.ts` | Eligen los adaptadores y los entregan | Todas las capas del módulo |
+
+### Regla de dependencia
+
+Las dependencias apuntan en un solo sentido, hacia el dominio:
+
+```
+presentation ──┐
+               ├──> application ──> domain
+infrastructure ┘
+```
+
+- `presentation` e `infrastructure` no se conocen entre sí. La presentación
+  recibe el adaptador ya construido (por props), tipado con el puerto.
+- Solo la raíz de composición (`composition/`, `server.ts`) sabe qué adaptador
+  concreto se usa. Cambiar de proveedor se hace en ese único lugar.
+
+### Regla entre módulos
+
+Cada módulo tiene una sola puerta de entrada:
+
+- `@/modules/<nombre>` para páginas y código de navegador.
+- `@/modules/<nombre>/server` para route handlers y código de servidor.
+
+Nadie importa archivos internos de otro módulo. Dentro de un módulo se usan
+rutas relativas; el alias `@/` queda para `shared` y para la API pública de
+otros módulos.
+
+### Reglas de `app/` y `shared/`
+
+- `app/` no contiene lógica de negocio. Una página renderiza una pantalla del
+  módulo; un route handler lee la petición, llama al módulo y convierte el
+  resultado en una respuesta HTTP.
+- `shared/` no importa módulos ni rutas. Si algo de `shared` necesita conocer
+  el negocio, pertenece a un módulo.
+
+## Cómo se hace cumplir
+
+`eslint.config.mjs` define estas reglas con `no-restricted-imports`, por capa.
+Un import prohibido hace fallar `npm run lint` con un mensaje que explica la
+regla. Casos cubiertos:
+
+- `domain` importando otra capa o un framework.
+- `application` importando `infrastructure`, `presentation` o un framework.
+- `presentation` importando `infrastructure` (y viceversa).
+- `app/` u otro módulo importando archivos internos de un módulo.
+- `shared/` importando módulos o rutas.
+
+## El módulo `uploads` como ejemplo
+
+Recibe los archivos de factura y los guarda.
+
+| Archivo | Capa | Responsabilidad |
+| --- | --- | --- |
+| `domain/invoice-file-policy.ts` | Dominio | Formatos y tamaño aceptados; decide si un archivo se rechaza y por qué |
+| `domain/upload-failure.ts` | Dominio | Motivos por los que una subida puede fallar |
+| `application/ports/file-storage.ts` | Puerto (servidor) | Dónde se guardan los archivos |
+| `application/ports/file-uploader.ts` | Puerto (navegador) | Cómo viaja un archivo hasta el almacenamiento |
+| `application/store-invoice-file.ts` | Caso de uso | Valida con la política y guarda |
+| `infrastructure/local-disk-file-storage.ts` | Adaptador | Guarda en `.uploads/` (desarrollo) |
+| `infrastructure/local-route-file-uploader.ts` | Adaptador | Envía el archivo a la ruta local (desarrollo) |
+| `infrastructure/vercel-blob-file-uploader.ts` | Adaptador | Sube directo del navegador a Vercel Blob (producción) |
+| `infrastructure/vercel-blob-direct-upload.ts` | Adaptador | Emite el permiso de subida directa (producción) |
+| `presentation/` | Presentación | Pantalla, zona de arrastre, lista y textos |
+| `composition/upload-invoices-screen.tsx` | Composición | Elige el adaptador de subida del navegador |
+| `server.ts` | Composición | Elige el almacenamiento del servidor |
+
+Dos decisiones propias de este módulo:
+
+- **Dos puertos de subida.** En Vercel las funciones no aceptan cuerpos de más
+  de 4.5 MB, así que en producción el archivo va del navegador al almacenamiento
+  sin pasar por el servidor. Por eso existe un puerto en el navegador
+  (`FileUploader`) además del puerto del servidor (`FileStorage`).
+- **Excepción documentada.** `vercel-blob-direct-upload.ts` recibe la petición
+  HTTP completa porque el protocolo de Vercel Blob está definido a ese nivel.
+  No tiene puerto propio; aplica la política del dominio al emitir el permiso.
+
+Los motivos de rechazo viajan como códigos (`"too-large"`), no como texto. El
+texto en español vive solo en `presentation/messages.ts`.
+
+## Convenciones
+
+- **Idioma:** código, nombres de archivo e identificadores en inglés. Textos
+  para el usuario, documentación y mensajes de log en español.
+- **Nombres de archivo:** `kebab-case.ts`; componentes React en `PascalCase.tsx`.
+- **Estilos:** los colores y radios se definen una vez en `src/app/globals.css`.
+  Los estilos propios de una pantalla van en un CSS module junto a su componente.
+- **Configuración:** las variables de entorno se leen solo en la raíz de
+  composición, nunca en dominio, aplicación o presentación.
+- **Errores esperados** (archivo rechazado) se devuelven como resultado
+  (`{ ok: false, reason }`), no como excepción.
+
+## Cómo agregar un módulo
+
+1. Crear `src/modules/<nombre>/` con las carpetas `domain`, `application/ports`,
+   `infrastructure`, `presentation` (si tiene interfaz) y `composition`.
+2. Escribir primero el dominio y el caso de uso, con sus puertos.
+3. Implementar los adaptadores en `infrastructure`.
+4. Exponer lo necesario en `index.ts` (navegador) y `server.ts` (servidor).
+5. Conectar las rutas en `src/app/`, sin lógica de negocio.
+6. Ejecutar `npm run lint` y agregar el módulo a la tabla de abajo.
+
+## Módulos
+
+| Módulo | Estado | Responsabilidad |
+| --- | --- | --- |
+| `uploads` | Implementado | Recibir y guardar los archivos de factura |
+| `extraction` | Previsto | Obtener los datos de la factura a partir del archivo |
+| `formats` | Previsto | Plantilla y reglas de cada dependencia de gobierno |
+| `documents` | Previsto | Generar el documento final con una plantilla |
+| `auth` | Previsto | Inicio de sesión y permisos |
+
+Los módulos previstos son la división propuesta; se ajustará cuando se conozcan
+los formatos que exige cada dependencia.
+
+## Pendientes conocidos
+
+- No hay pruebas automatizadas. El dominio y los casos de uso están aislados
+  para poder probarse sin navegador; falta elegir la herramienta y escribirlas.
+- La ruta de subida directa a Vercel Blob no exige sesión y no se ha probado
+  contra un almacén real.

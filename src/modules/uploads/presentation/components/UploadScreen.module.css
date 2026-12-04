@@ -1,0 +1,15 @@
+/*
+ * Desktop sum: 320 (drop zone) + 12 (gap) + 768 (list) = 1100, the width of
+ * the centred column.
+ */
+.layout {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .layout[data-has-files="true"] {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}

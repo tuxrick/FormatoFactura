@@ -1,5 +1,7 @@
-import { formatFileSize, pluralize } from "../format";
+import { formatFileSize, pluralize } from "@/shared/lib/format";
+import { UPLOAD_MESSAGES } from "../messages";
 import type { UploadItem } from "../use-upload-queue";
+import styles from "./FileList.module.css";
 
 interface FileListProps {
   items: UploadItem[];
@@ -48,7 +50,7 @@ function StatusCell({ item }: { item: UploadItem }) {
           : "bg-negative-bg text-negative-ink"
       }`}
     >
-      {isUploaded ? "Subido" : (item.reason ?? "No se pudo subir")}
+      {isUploaded ? "Subido" : UPLOAD_MESSAGES.failure[item.reason ?? "unknown"]}
     </span>
   );
 }
@@ -85,25 +87,25 @@ export function FileList({ items, onRetry, onRemove }: FileListProps) {
         </p>
       </header>
 
-      <div className="file-row file-header text-[12px] text-muted" aria-hidden="true">
-        <span className="file-name">Nombre</span>
-        <span className="file-size">Tamaño</span>
-        <span className="file-status">Estado</span>
+      <div className={`${styles.row} ${styles.header} text-[12px] text-muted`} aria-hidden="true">
+        <span className={`${styles.name}`}>Nombre</span>
+        <span className={`${styles.size}`}>Tamaño</span>
+        <span className={`${styles.status}`}>Estado</span>
       </div>
 
       <ul className="border-t border-rule pb-1">
         {items.map((item) => (
-          <li key={item.id} className="file-row">
-            <span className="file-name truncate" title={item.name}>
+          <li key={item.id} className={styles.row}>
+            <span className={`${styles.name} truncate`} title={item.name}>
               {item.name}
             </span>
-            <span className="file-size text-muted tabular-nums">
+            <span className={`${styles.size} text-muted tabular-nums`}>
               {formatFileSize(item.size)}
             </span>
-            <span className="file-status min-w-0">
+            <span className={`${styles.status} min-w-0`}>
               <StatusCell item={item} />
             </span>
-            <span className="file-action">
+            <span className={`${styles.action}`}>
               <RowAction item={item} onRetry={onRetry} onRemove={onRemove} />
             </span>
           </li>

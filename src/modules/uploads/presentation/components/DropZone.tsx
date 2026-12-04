@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { FILE_INPUT_ACCEPT } from "../constants";
+import { FILE_INPUT_ACCEPT } from "../messages";
 
 interface DropZoneProps {
   onFiles: (files: File[]) => void;

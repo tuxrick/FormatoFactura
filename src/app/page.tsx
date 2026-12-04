@@ -1,5 +1,5 @@
-import { UploadScreen } from "@/features/uploads/components/UploadScreen";
+import { UploadInvoicesScreen } from "@/modules/uploads";
 
 export default function HomePage() {
-  return <UploadScreen />;
+  return <UploadInvoicesScreen />;
 }
