@@ -157,6 +157,11 @@ texto en español vive solo en `presentation/messages.ts`.
   composición, nunca en dominio, aplicación o presentación.
 - **Errores esperados** (archivo rechazado) se devuelven como resultado
   (`{ ok: false, reason }`), no como excepción.
+- **Dinero:** los importes son enteros en centavos (`Cents`, en
+  `src/shared/lib/money.ts`), nunca decimales. Se convierten desde texto con
+  `parseAmountToCents` y se muestran con `formatCents`.
+- **Datos de prueba:** siempre ficticios. Las facturas reales del cliente
+  contienen datos fiscales y bancarios y no se copian al repositorio.
 
 ## Pruebas
 
@@ -211,18 +216,52 @@ justificarla en `vitest.config.mts`.
 | Módulo | Estado | Responsabilidad |
 | --- | --- | --- |
 | `uploads` | Implementado | Recibir y guardar los archivos de factura |
-| `extraction` | Previsto | Obtener los datos de la factura a partir del archivo |
-| `formats` | Previsto | Plantilla y reglas de cada dependencia de gobierno |
-| `documents` | Previsto | Generar el documento final con una plantilla |
+| `extraction` | Implementado (sin conectar a la interfaz) | Leer los datos de la factura desde el XML del CFDI y calcular el desglose de la estimación |
+| `formats` | Previsto | Diseño de cada empresa, reglas de cada dependencia y catálogos de empresas, dependencias y contratos |
+| `documents` | Previsto | Generar el PDF final con el diseño de la empresa |
 | `auth` | Previsto | Inicio de sesión y permisos |
 
-Los módulos previstos son la división propuesta; se ajustará cuando se conozcan
-los formatos que exige cada dependencia.
+### Decisiones de producto que guían los módulos
+
+- **Diseño por empresa.** Cada empresa emisora conserva su propio diseño
+  (logotipo, colores, encabezado, datos bancarios, firmantes). No hay una
+  plantilla única; `formats` guardará un diseño por empresa.
+- **Reglas por dependencia.** Lo que cambia según la dependencia receptora es
+  el contenido: nombre completo del receptor, deducciones, número de firmas y
+  tablas adicionales (por ejemplo la clave presupuestal).
+- **La fuente de datos es el XML del CFDI,** que viene en el ZIP del sistema
+  de facturación junto con el PDF genérico. El PDF no se interpreta.
+- **Datos que no están en el XML** (frente facturado, periodo de la
+  estimación, importe contratado, sanciones) se capturarán por factura o
+  saldrán de los catálogos.
+
+### El módulo `extraction`
+
+| Archivo | Capa | Contenido |
+| --- | --- | --- |
+| `domain/invoice.ts` | Dominio | La factura leída: emisor, receptor, conceptos, impuestos, retenciones locales y timbre |
+| `domain/estimate-breakdown.ts` | Dominio | Desglose que piden las dependencias: importe, impuestos, total facturado, deducciones e importe líquido |
+| `application/ports/cfdi-reader.ts` | Aplicación | Puerto `CfdiReader` y los motivos por los que un documento no se puede leer |
+| `application/read-invoice.ts` | Aplicación | Caso de uso: lee la factura y calcula su desglose |
+| `infrastructure/xml-cfdi-reader.ts` | Infraestructura | Adaptador que interpreta el XML de un CFDI 4.0 con `fast-xml-parser` |
+| `server.ts` | API pública | `readInvoiceFromXml(xml)` |
+| `testing/cfdi-fixtures.ts` | Pruebas | Constructor de CFDI ficticios |
+
+Lee facturas de ingreso y notas de crédito de CFDI 4.0 timbrados, con el
+complemento de impuestos locales. Rechaza con un motivo (`malformed-xml`,
+`not-cfdi`, `unsupported-version`, `unsupported-kind`, `not-stamped`,
+`incomplete`) todo lo demás, incluido cualquier XML con `DOCTYPE`.
+
+El desglose marca `matchesInvoiceTotal: false` cuando el importe líquido
+calculado no coincide con el total del CFDI, para que la interfaz pueda
+avisarlo en lugar de generar un documento con cifras que no cuadran.
 
 ## Pendientes conocidos
 
 - Las pruebas son unitarias. No hay pruebas de extremo a extremo en un
   navegador real ni integración continua que ejecute `npm run check` en cada
   push.
+- `extraction` aún no está conectado: la página de subida solo acepta PDF e
+  imágenes; falta aceptar el ZIP o el XML y mostrar los datos leídos.
 - La ruta de subida directa a Vercel Blob no exige sesión y no se ha probado
   contra un almacén real.
