@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:implocal="http://www.sat.gob.mx/implocal" Version="4.0" Serie="FAC" Folio="101" Fecha="2026-12-02T10:00:00" Sello="SELLO-EMISOR-FICTICIO" FormaPago="03" NoCertificado="00001000000700000001" Certificado="CERTIFICADO-FICTICIO" SubTotal="1000000.00" Moneda="MXN" Total="1125000.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="11000" >
+  <cfdi:Emisor Rfc="CEJ010101AAA" Nombre="CONSTRUCTORA EJEMPLO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="GEJ020202BBB" Nombre="GOBIERNO DE EJEMPLO" DomicilioFiscalReceptor="06000" RegimenFiscalReceptor="603" UsoCFDI="I01" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="72141104" Cantidad="1" ClaveUnidad="E48" Descripcion="PAGO DE LA ESTIMACIÓN No. 01 (UNO) DEL CONTRATO EJ-OBRA-001-2026 RELATIVO A &quot;REHABILITACIÓN DE BANQUETAS&quot;" ValorUnitario="1000000.00" Importe="1000000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1000000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="160000.000000" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="160000.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="1000000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="160000.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <implocal:ImpuestosLocales version="1.0" TotaldeRetenciones="35000.00" TotaldeTraslados="0.00">
+      <implocal:RetencionesLocales ImpLocRetenido="(SICV-COP) 2%" TasadeRetencion="2.00" Importe="20000.00" />
+      <implocal:RetencionesLocales ImpLocRetenido="(SRCOP-DF) 1.5 %" TasadeRetencion="1.50" Importe="15000.00" />
+    </implocal:ImpuestosLocales>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" RfcProvCertif="PAC010101AAA" UUID="11111111-2222-3333-4444-555555555555" FechaTimbrado="2026-12-02T10:15:00" SelloCFD="SELLO-CFD-FICTICIO" NoCertificadoSAT="00001000000700000002" SelloSAT="SELLO-SAT-FICTICIO" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

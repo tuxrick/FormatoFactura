@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local development uploads
+# files from the old uploads module (retired); kept ignored so none gets committed
 /.uploads/
 
 # design tooling output
@@ -48,3 +48,9 @@ next-env.d.ts
 
 # test coverage report
 /coverage/
+
+# company catalog with real data (logos, bank accounts, signers)
+/.catalog/
+
+# generated documents
+/.output/

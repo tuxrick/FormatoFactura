@@ -91,6 +91,17 @@ function integerInWords(value: number): string {
 }
 
 /**
+ * Writes a whole number on its own, as in "ESTIMACIÓN No. 21 (VEINTIUNO)".
+ * Before a noun Spanish shortens "UNO" to "UN"; standing alone it does not.
+ */
+export function cardinalInWords(value: number): string {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_PESOS) {
+    throw new RangeError(`Número fuera de rango para escribirlo con letra: ${value}`);
+  }
+  return integerInWords(value).replace(/VEINTIÚN$/, "VEINTIUNO").replace(/\bUN$/, "UNO");
+}
+
+/**
  * Writes an amount in Mexican pesos the way invoices state it:
  * 48181659 -> "CUATROCIENTOS OCHENTA Y UN MIL OCHOCIENTOS DIECISÉIS PESOS 59/100 M.N."
  */

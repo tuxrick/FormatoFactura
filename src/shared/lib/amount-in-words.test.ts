@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords } from "./amount-in-words";
+import { amountInWords, cardinalInWords } from "./amount-in-words";
 
 describe("amountInWords", () => {
   it.each([
@@ -75,5 +75,26 @@ describe("amountInWords", () => {
 
   it.each([-1, 1.5, Number.NaN, 100_000_000_000_000])("rechaza el importe inválido %d", (cents) => {
     expect(() => amountInWords(cents)).toThrow(RangeError);
+  });
+});
+
+describe("cardinalInWords", () => {
+  it.each([
+    [0, "CERO"],
+    [1, "UNO"],
+    [2, "DOS"],
+    [16, "DIECISÉIS"],
+    [21, "VEINTIUNO"],
+    [31, "TREINTA Y UNO"],
+    [100, "CIEN"],
+    [101, "CIENTO UNO"],
+    [1000, "MIL"],
+    [1001, "MIL UNO"],
+  ])("escribe %i como %s", (value, words) => {
+    expect(cardinalInWords(value)).toBe(words);
+  });
+
+  it.each([-1, 1.5, Number.NaN])("rechaza %s", (value) => {
+    expect(() => cardinalInWords(value)).toThrow(RangeError);
   });
 });

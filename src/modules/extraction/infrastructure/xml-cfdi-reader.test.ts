@@ -94,6 +94,17 @@ describe("XmlCfdiReader", () => {
       });
 
       expect(invoice.uuid).toBe("4f70f07d-5c7a-4b08-bdb5-e7347f89e9e0");
+      expect(invoice.stamp.originalChain).toContain("|4F70F07D-5C7A-4B08-BDB5-E7347F89E9E0|");
+    });
+
+    it("incluye la leyenda del timbre en la cadena original cuando existe", () => {
+      const invoice = readInvoice({
+        stamp: DEFAULT_STAMP.replace('RfcProvCertif="PAC010101AAA"', 'RfcProvCertif="PAC010101AAA" Leyenda="LEYENDA"'),
+      });
+
+      expect(invoice.stamp.originalChain).toBe(
+        "||1.1|11111111-2222-3333-4444-555555555555|2026-12-02T10:15:00|PAC010101AAA|LEYENDA|SELLO-CFD-FICTICIO|00001000000700000002||",
+      );
     });
 
     it("no depende del prefijo que el emisor dé a los espacios de nombres", () => {

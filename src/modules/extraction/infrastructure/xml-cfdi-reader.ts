@@ -182,8 +182,26 @@ function toInvoice(voucher: XmlNode): Invoice {
       certificationProviderRfc: text(stamp, "RfcProvCertif"),
       cfdiSeal: text(stamp, "SelloCFD"),
       satSeal: text(stamp, "SelloSAT"),
+      originalChain: stampOriginalChain(stamp),
     },
   };
+}
+
+/**
+ * Original chain of the stamp complement (TFD 1.1), built from the values
+ * exactly as issued: Version|UUID|FechaTimbrado|RfcProvCertif|Leyenda|SelloCFD|NoCertificadoSAT.
+ */
+function stampOriginalChain(stamp: XmlNode): string {
+  const fields = [
+    text(stamp, "Version"),
+    text(stamp, "UUID"),
+    text(stamp, "FechaTimbrado"),
+    text(stamp, "RfcProvCertif"),
+    optionalText(stamp, "Leyenda"),
+    text(stamp, "SelloCFD"),
+    text(stamp, "NoCertificadoSAT"),
+  ].filter((field): field is string => field !== null);
+  return `||${fields.join("|")}||`;
 }
 
 /** Adapter: reads the XML of a CFDI 4.0 with fast-xml-parser. */

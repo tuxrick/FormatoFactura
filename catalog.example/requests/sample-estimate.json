@@ -1,0 +1,8 @@
+{
+  "contractId": "EJ-OBRA-001-2026",
+  "estimate": { "number": 1, "period": { "from": "2026-11-01", "to": "2026-11-15" } },
+  "billedFront": "FRENTE 01 COLONIA CENTRO",
+  "sanctionAmount": "0.00",
+  "budgetKey": [],
+  "supplements": {}
+}

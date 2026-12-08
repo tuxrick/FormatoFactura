@@ -53,6 +53,8 @@ export interface InvoiceStamp {
   certificationProviderRfc: string;
   cfdiSeal: string;
   satSeal: string;
+  /** Original chain of the stamp complement, as printed on the invoice. */
+  originalChain: string;
 }
 
 export interface Invoice {

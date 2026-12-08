@@ -123,5 +123,7 @@ export const DEFAULT_INVOICE: Invoice = {
     certificationProviderRfc: "PAC010101AAA",
     cfdiSeal: "SELLO-CFD-FICTICIO",
     satSeal: "SELLO-SAT-FICTICIO",
+    originalChain:
+      "||1.1|11111111-2222-3333-4444-555555555555|2026-12-02T10:15:00|PAC010101AAA|SELLO-CFD-FICTICIO|00001000000700000002||",
   },
 };

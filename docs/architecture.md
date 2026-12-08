@@ -1,6 +1,6 @@
 # Arquitectura
 
-FormatoFactura recibe facturas (PDF o imagen), extrae sus datos y genera el
+FormatoFactura recibe el XML de una factura (CFDI), lee sus datos y genera el
 documento con el formato que exige cada dependencia de gobierno.
 
 Este documento define cómo se organiza el código y qué reglas debe cumplir todo
@@ -22,10 +22,11 @@ módulo.**
 
 Por qué este patrón y no otro:
 
-- El proyecto depende de servicios que van a cambiar o convivir: almacenamiento
-  local y Vercel Blob hoy; después un proveedor de extracción con IA, una base
-  de datos y una plantilla por dependencia de gobierno. Con puertos, cambiar o
-  agregar uno es escribir un adaptador, sin tocar reglas de negocio ni pantallas.
+- El proyecto depende de piezas que van a cambiar o convivir: el lector del
+  CFDI, el catálogo (hoy un JSON en disco, después quizá una base de datos),
+  el dibujo del PDF y, más adelante, otras fuentes como el ZIP. Con puertos,
+  cambiar o agregar una es escribir un adaptador, sin tocar reglas de negocio
+  ni pantallas.
 - Las reglas (qué archivo se acepta, cómo se valida una factura, qué campos
   exige cada formato) son lo más valioso y lo que más conviene probar. Al ser
   TypeScript puro se prueban sin navegador ni servidor.
@@ -38,10 +39,10 @@ Por qué este patrón y no otro:
 ```
 src/
   app/                    Rutas de Next.js. Solo enrutan y traducen HTTP.
-    api/uploads/...       Route handlers: delegan en el módulo.
+    api/documents/...     Route handlers: delegan en el módulo.
     layout.tsx, page.tsx
   modules/
-    uploads/              Un módulo de negocio.
+    documents/            Un módulo de negocio.
       domain/             Reglas y tipos del negocio. TypeScript puro.
       application/        Casos de uso y puertos (interfaces).
         ports/
@@ -64,7 +65,7 @@ docs/                     Documentación.
 | --- | --- | --- |
 | `domain` | Reglas, tipos y errores del negocio | Nada (ni frameworks ni otras capas) |
 | `application` | Casos de uso y puertos | `domain` |
-| `infrastructure` | Adaptadores de los puertos (disco, Vercel Blob, IA, base de datos) | `application`, `domain`, librerías externas |
+| `infrastructure` | Adaptadores de los puertos (disco, HTTP, PDF, base de datos) | `application`, `domain`, librerías externas |
 | `presentation` | Componentes React, hooks, textos | `application` (puertos y tipos), `domain`, `shared` |
 | `composition`, `index.ts`, `server.ts` | Eligen los adaptadores y los entregan | Todas las capas del módulo |
 
@@ -114,37 +115,24 @@ regla. Casos cubiertos:
 - `app/` u otro módulo importando archivos internos de un módulo.
 - `shared/` importando módulos o rutas.
 
-## El módulo `uploads` como ejemplo
+## El módulo `documents` como ejemplo
 
-Recibe los archivos de factura y los guarda.
+Es el que mejor muestra el patrón, porque tiene puertos de los dos lados:
 
-| Archivo | Capa | Responsabilidad |
-| --- | --- | --- |
-| `domain/invoice-file-policy.ts` | Dominio | Formatos y tamaño aceptados; decide si un archivo se rechaza y por qué |
-| `domain/upload-failure.ts` | Dominio | Motivos por los que una subida puede fallar |
-| `application/ports/file-storage.ts` | Puerto (servidor) | Dónde se guardan los archivos |
-| `application/ports/file-uploader.ts` | Puerto (navegador) | Cómo viaja un archivo hasta el almacenamiento |
-| `application/store-invoice-file.ts` | Caso de uso | Valida con la política y guarda |
-| `infrastructure/local-disk-file-storage.ts` | Adaptador | Guarda en `.uploads/` (desarrollo) |
-| `infrastructure/local-route-file-uploader.ts` | Adaptador | Envía el archivo a la ruta local (desarrollo) |
-| `infrastructure/vercel-blob-file-uploader.ts` | Adaptador | Sube directo del navegador a Vercel Blob (producción) |
-| `infrastructure/vercel-blob-direct-upload.ts` | Adaptador | Emite el permiso de subida directa (producción) |
-| `presentation/` | Presentación | Pantalla, zona de arrastre, lista y textos |
-| `composition/upload-invoices-screen.tsx` | Composición | Elige el adaptador de subida del navegador |
-| `server.ts` | Composición | Elige el almacenamiento del servidor |
+- **Servidor.** El caso de uso `createInvoiceDocument` recibe tres puertos
+  (`InvoiceReader`, `InvoiceFormatter`, `PdfRenderer`). No sabe que detrás
+  están los módulos `extraction` y `formats` ni `@react-pdf/renderer`: eso lo
+  decide `server.ts`, su raíz de composición.
+- **Navegador.** La pantalla de revisión recibe por props un
+  `DocumentService` (el puerto) y una función para guardar el archivo. La
+  implementación HTTP (`HttpDocumentService`) la elige
+  `composition/invoice-review-page.tsx`. En las pruebas se pasa un doble y la
+  pantalla se prueba sin servidor.
 
-Dos decisiones propias de este módulo:
+El detalle de sus archivos está en la sección "El módulo `documents`".
 
-- **Dos puertos de subida.** En Vercel las funciones no aceptan cuerpos de más
-  de 4.5 MB, así que en producción el archivo va del navegador al almacenamiento
-  sin pasar por el servidor. Por eso existe un puerto en el navegador
-  (`FileUploader`) además del puerto del servidor (`FileStorage`).
-- **Excepción documentada.** `vercel-blob-direct-upload.ts` recibe la petición
-  HTTP completa porque el protocolo de Vercel Blob está definido a ese nivel.
-  No tiene puerto propio; aplica la política del dominio al emitir el permiso.
-
-Los motivos de rechazo viajan como códigos (`"too-large"`), no como texto. El
-texto en español vive solo en `presentation/messages.ts`.
+Los motivos de falla viajan como códigos (`"unknown-company"`), no como
+texto. El texto en español vive solo en `presentation/`.
 
 ## Convenciones
 
@@ -155,6 +143,8 @@ texto en español vive solo en `presentation/messages.ts`.
   Los estilos propios de una pantalla van en un CSS module junto a su componente.
 - **Configuración:** las variables de entorno se leen solo en la raíz de
   composición, nunca en dominio, aplicación o presentación.
+- **Fechas:** las fechas sin hora viajan como texto `AAAA-MM-DD`
+  (`src/shared/lib/dates.ts`) para que nunca cambien de día por zona horaria.
 - **Errores esperados** (archivo rechazado) se devuelven como resultado
   (`{ ok: false, reason }`), no como excepción.
 - **Dinero:** los importes son enteros en centavos (`Cents`, en
@@ -188,7 +178,7 @@ Qué se prueba en cada capa y con qué se sustituyen sus dependencias:
 | `app/` | La traducción HTTP: códigos de estado y cuerpo | La API pública del módulo simulada |
 
 Los dobles de prueba reutilizables de un módulo van en su carpeta `testing/`
-(por ejemplo `FakeFileUploader`); los genéricos, en `src/shared/testing/`.
+(por ejemplo `FakePdfRenderer`); los genéricos, en `src/shared/testing/`.
 
 ### Cómo se hace cumplir
 
@@ -215,10 +205,9 @@ justificarla en `vitest.config.mts`.
 
 | Módulo | Estado | Responsabilidad |
 | --- | --- | --- |
-| `uploads` | Implementado | Recibir y guardar los archivos de factura |
-| `extraction` | Implementado (sin conectar a la interfaz) | Leer los datos de la factura desde el XML del CFDI y calcular el desglose de la estimación |
-| `formats` | Previsto | Diseño de cada empresa, reglas de cada dependencia y catálogos de empresas, dependencias y contratos |
-| `documents` | Previsto | Generar el PDF final con el diseño de la empresa |
+| `extraction` | Implementado | Leer los datos de la factura desde el XML del CFDI y calcular el desglose de la estimación |
+| `formats` | Implementado | Catálogo de empresas, dependencias y contratos; aplica el diseño de la empresa y las reglas de la dependencia; vista previa antes y después |
+| `documents` | Implementado (página y terminal) | Revisar y generar el PDF final; orquesta `extraction` → `formats` → PDF |
 | `auth` | Previsto | Inicio de sesión y permisos |
 
 ### Decisiones de producto que guían los módulos
@@ -229,6 +218,13 @@ justificarla en `vitest.config.mts`.
 - **Reglas por dependencia.** Lo que cambia según la dependencia receptora es
   el contenido: nombre completo del receptor, deducciones, número de firmas y
   tablas adicionales (por ejemplo la clave presupuestal).
+- **Las facturas no se guardan.** Por ahora el sistema solo procesa: recibe
+  el archivo, aplica el formato y entrega el PDF para descargar, todo en
+  memoria durante la petición. No se guarda ni el archivo subido ni el PDF
+  generado. La página principal ya trabaja así: el navegador lee el XML y lo
+  manda en el cuerpo de cada petición, y el PDF vuelve como descarga. Por
+  eso el proyecto no tiene almacenamiento de archivos (el antiguo módulo
+  `uploads`, con disco local y Vercel Blob, se retiró).
 - **La fuente de datos es el XML del CFDI,** que viene en el ZIP del sistema
   de facturación junto con el PDF genérico. El PDF no se interpreta.
 - **Datos que no están en el XML** (frente facturado, periodo de la
@@ -256,12 +252,96 @@ El desglose marca `matchesInvoiceTotal: false` cuando el importe líquido
 calculado no coincide con el total del CFDI, para que la interfaz pueda
 avisarlo en lugar de generar un documento con cifras que no cuadran.
 
+### El módulo `formats`
+
+| Archivo | Capa | Contenido |
+| --- | --- | --- |
+| `domain/catalog.ts` | Dominio | Empresa (con su diseño), dependencia (con sus reglas) y contrato |
+| `domain/estimate-request.ts` | Dominio | Lo que se captura por factura: contrato, número y periodo de la estimación, frente, sanción, clave presupuestal y datos que completan el catálogo |
+| `domain/missing-data.ts` | Dominio | `COMPLETABLE_FIELDS` y `completeData`: qué datos pueden faltar en el catálogo, con qué se completan y de dónde salió cada uno |
+| `domain/invoice-preview.ts` | Dominio | `composeInvoicePreview`: cada dato como lo trae el CFDI (antes) y como lo imprimirá la factura (después), con su estado: listo, capturado o falta |
+| `domain/formatted-invoice.ts` | Dominio | `composeFormattedInvoice`: el documento con todo redactado y con formato; el QR del SAT |
+| `domain/sat-catalogs.ts` | Dominio | Descripción de las claves del SAT (régimen, forma y método de pago, uso CFDI) |
+| `application/ports/catalog-repository.ts` | Aplicación | Puerto `CatalogRepository` |
+| `application/format-invoice.ts` | Aplicación | Caso de uso: busca contrato, empresa y dependencia, valida que correspondan al CFDI y compone el documento |
+| `application/preview-invoice.ts` | Aplicación | Caso de uso: la vista previa con la empresa del CFDI, sus contratos con ese cliente, el elegido (o el primero) y lo que aún impide generar |
+| `infrastructure/json-catalog-repository.ts` | Infraestructura | Catálogo en una carpeta con `catalog.json` y logotipos |
+| `infrastructure/estimate-request-parser.ts`, `json-schemas.ts` | Infraestructura | Validación con `zod` del catálogo y de la solicitud |
+| `index.ts` / `server.ts` | API pública | Tipos y `COMPLETABLE_FIELDS` / `formatInvoice`, `previewInvoice`, `parseEstimateRequest`, `parseEstimateDraft`, `catalogDirectory` |
+
+**Diseño por empresa.** Cada empresa elige una disposición (`band`: banda de
+color con título y logotipo; `classic`: logotipo a la izquierda y recuadro de
+título) y la personaliza con su color principal, colores de acento y
+logotipo. Una disposición nueva se agrega como un encabezado más en
+`documents/infrastructure/react-pdf/headers.tsx` y un valor más en
+`LayoutName`.
+
+**Reglas por dependencia.** Cada dependencia define el nombre completo del
+receptor, quién paga, su domicilio, el encabezado de la firma del
+contratista, sus firmas (un contrato puede reemplazarlas), si siempre lista
+la sanción y las columnas de la clave presupuestal.
+
+**Validaciones.** Un documento no se genera si el contrato no existe, si
+pertenece a otra empresa o si su dependencia no es el receptor del CFDI. Así
+nunca sale una factura con el diseño de otra empresa o las firmas de otra
+dependencia.
+
+**Datos que faltan.** El domicilio de la empresa, su banco y CLABE, su
+representante legal, el domicilio de la dependencia y el número de contrato
+pueden no estar en el catálogo (`null`). Cada uno tiene una clave
+(`issuer.address`, `issuer.bank`, `issuer.clabe`, `issuer.representative`,
+`recipient.address`, `contract.number`) y se puede completar por factura en
+`supplements` de la solicitud. El catálogo manda; si no lo tiene, se usa lo
+capturado; si tampoco, el dato **no se imprime** (no hay textos de relleno
+en el PDF) y el documento lo informa en `missing`. Así quien genera la
+factura puede pedir esos datos antes o avisar después de entregarla.
+
+**Vista previa y cambio de contrato.** Antes de generar, la página muestra
+cada dato antes y después. La empresa no se elige: sale del RFC emisor del
+CFDI, así nunca se aplica el diseño de otra empresa. Lo que se puede cambiar
+es el contrato, entre los de esa empresa con el receptor del CFDI. La vista
+previa se muestra aunque la solicitud esté incompleta (`EstimateDraft`, con
+el contrato aún sin elegir) y lista en `blockers` lo que falta para poder
+generar: el número de estimación o la clave presupuestal.
+
+**Dónde vive el catálogo.** El repositorio es público y el catálogo real
+contiene cuentas bancarias, firmantes y logotipos de los clientes, así que
+**nunca se versiona**: vive en `.catalog/` (ignorado por git) o en la carpeta
+de `CATALOG_DIR`. En el repositorio solo está `catalog.example/`, ficticio,
+que también usan las pruebas. Falta decidir dónde vivirá en producción.
+
+### El módulo `documents`
+
+| Archivo | Capa | Contenido |
+| --- | --- | --- |
+| `domain/document-file-name.ts` | Dominio | Nombre del PDF: `RFC_SERIE-FOLIO.pdf` |
+| `application/ports/` | Aplicación | `InvoiceReader`, `InvoiceFormatter`, `PdfRenderer` |
+| `application/create-invoice-document.ts` | Aplicación | Casos de uso: `createInvoiceDocument` (XML + solicitud → PDF, avisos y datos faltantes, o el paso donde falló), `previewInvoiceDocument` (la vista previa antes y después) e `inspectInvoiceDocument` (solo los faltantes, para `--check`) |
+| `application/http-contract.ts` | Aplicación | Rutas y encabezados que comparten el servidor y el navegador |
+| `application/ports/document-service.ts` | Aplicación | Puerto del navegador: pedir la vista previa o el PDF |
+| `infrastructure/http-document-service.ts`, `browser-file-saver.ts` | Infraestructura | Llamadas a `/api/documents` y descarga del PDF en el navegador |
+| `presentation/http/document-handlers.ts` | Presentación | Endpoints: `POST /api/documents/preview` (JSON) y `POST /api/documents` (PDF); el XML viene en el cuerpo y nada se guarda |
+| `presentation/use-invoice-review.ts`, `review-form.ts`, `review-messages.ts`, `components/` | Presentación | Pantalla de revisión: elegir XML, contrato y datos de la estimación, tabla antes/después con campos para lo que falta, y el botón Generar PDF |
+| `composition/invoice-review-page.tsx`, `index.ts` | Composición | Conecta la pantalla con el adaptador HTTP; la página `/` la usa |
+| `infrastructure/react-pdf-renderer.tsx`, `react-pdf/` | Infraestructura | Dibujo del PDF con `@react-pdf/renderer` (JavaScript puro, funciona en Vercel) y QR con `qrcode` |
+| `presentation/failure-messages.ts` | Presentación | Motivos de falla en español |
+| `presentation/missing-data-messages.ts` | Presentación | Nombre legible de cada dato faltante y el aviso de cómo agregarlo |
+| `presentation/cli/render-invoice-command.ts` | Presentación | Comando `npm run document:render` (con `--check` solo revisa) |
+| `server.ts` | API pública | `createInvoiceDocument`, `previewInvoiceDocument`, `inspectInvoiceDocument`, `documentHandlers`, `renderInvoiceFromCommandLine`, `MISSING_FIELD_LABELS`; conecta los módulos |
+
+`documents` no importa a los otros módulos desde su aplicación: los recibe
+como puertos y `server.ts` los conecta con `extraction/server` y
+`formats/server`. Los sellos se imprimen en fuente de ancho fijo cortados por
+línea y nunca se dividen palabras con guion, para que el texto fiscal se lea
+exactamente como se timbró.
+
 ## Pendientes conocidos
 
 - Las pruebas son unitarias. No hay pruebas de extremo a extremo en un
   navegador real ni integración continua que ejecute `npm run check` en cada
   push.
-- `extraction` aún no está conectado: la página de subida solo acepta PDF e
-  imágenes; falta aceptar el ZIP o el XML y mostrar los datos leídos.
-- La ruta de subida directa a Vercel Blob no exige sesión y no se ha probado
-  contra un almacén real.
+- La página acepta solo el XML. Falta aceptar el ZIP del sistema de
+  facturación (XML + PDF) y tomar de él el XML.
+- Los endpoints de `/api/documents` no exigen sesión.
+- No está decidido dónde vivirá el catálogo en producción (Vercel no tiene
+  disco persistente).

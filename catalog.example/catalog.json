@@ -1,0 +1,55 @@
+{
+  "companies": [
+    {
+      "rfc": "CEJ010101AAA",
+      "name": "CONSTRUCTORA EJEMPLO",
+      "legalName": "CONSTRUCTORA EJEMPLO, S.A. DE C.V.",
+      "address": "CALLE FICTICIA 123, COL. CENTRO, C.P. 01000, CIUDAD DE MÉXICO",
+      "bankAccount": {
+        "bank": "BANCO EJEMPLO",
+        "account": "0123456789",
+        "clabe": "000000000000000001",
+        "branch": "0001",
+        "plaza": "01 CIUDAD DE MÉXICO"
+      },
+      "legalRepresentative": { "name": "C. PERSONA DE EJEMPLO", "title": "APODERADO LEGAL" },
+      "design": {
+        "layout": "band",
+        "primaryColor": "#1f2937",
+        "accentColors": ["#2563eb", "#9ca3af"],
+        "logo": null
+      }
+    }
+  ],
+  "agencies": [
+    {
+      "id": "ejemplo-obras",
+      "rfc": "GEJ020202BBB",
+      "recipientName": "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS",
+      "payerName": "GOBIERNO DE EJEMPLO, DIRECCIÓN DE OBRAS",
+      "address": "AVENIDA DE EJEMPLO 77, COL. CENTRO, C.P. 06000, CIUDAD DE MÉXICO",
+      "contractorHeading": "CONTRATISTA",
+      "signatures": [
+        {
+          "heading": "DIRECTOR GENERAL DE OBRAS",
+          "name": "ING. FUNCIONARIO DE EJEMPLO",
+          "lines": ["DIRECTOR GENERAL DE OBRAS"]
+        }
+      ],
+      "sanctionLabel": null,
+      "budgetKeyColumns": []
+    }
+  ],
+  "contracts": [
+    {
+      "id": "EJ-OBRA-001-2026",
+      "number": "EJ-OBRA-001-2026",
+      "companyRfc": "CEJ010101AAA",
+      "agencyId": "ejemplo-obras",
+      "worksDescription": "REHABILITACIÓN DE BANQUETAS EN DIVERSAS COLONIAS.",
+      "period": { "from": "2026-11-01", "to": "2026-12-31" },
+      "contractedAmount": "10000000.00",
+      "signatures": null
+    }
+  ]
+}

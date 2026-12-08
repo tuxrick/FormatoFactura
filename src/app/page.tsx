@@ -1,5 +1,5 @@
-import { UploadInvoicesScreen } from "@/modules/uploads";
+import { InvoiceReviewPage } from "@/modules/documents";
 
 export default function HomePage() {
-  return <UploadInvoicesScreen />;
+  return <InvoiceReviewPage />;
 }
