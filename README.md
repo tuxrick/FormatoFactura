@@ -20,7 +20,10 @@ página muestra:
 - La empresa (sale del RFC emisor del XML, no se cambia) y el contrato, que
   sí se puede cambiar entre los de esa empresa con ese cliente.
 - Los datos de la estimación: número, periodo, frente, sanción y clave
-  presupuestal si la dependencia la pide.
+  presupuestal si la dependencia la pide. El número y el periodo se llenan
+  solos cuando la descripción del CFDI los trae (marcados "Detectado en el
+  CFDI"), y el frente ofrece como opciones los lugares de la obra que
+  menciona. La sanción siempre se captura.
 - Una tabla con cada dato como viene en el CFDI y como quedará en la
   factura, marcado como Listo, Capturado o Falta. Lo que falta en el
   catálogo se puede escribir ahí mismo.

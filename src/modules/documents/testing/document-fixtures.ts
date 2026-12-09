@@ -95,4 +95,11 @@ export const SAMPLE_PREVIEW: InvoicePreviewData = {
     warnings: [],
   },
   blockers: [],
+  detected: {
+    estimateNumber: null,
+    estimatePeriod: null,
+    contractPeriod: null,
+    contractNumber: null,
+    workFronts: [],
+  },
 };

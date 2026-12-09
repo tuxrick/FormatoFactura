@@ -227,9 +227,11 @@ justificarla en `vitest.config.mts`.
   `uploads`, con disco local y Vercel Blob, se retiró).
 - **La fuente de datos es el XML del CFDI,** que viene en el ZIP del sistema
   de facturación junto con el PDF genérico. El PDF no se interpreta.
-- **Datos que no están en el XML** (frente facturado, periodo de la
-  estimación, importe contratado, sanciones) se capturarán por factura o
-  saldrán de los catálogos.
+- **Datos que no están en los campos del XML** (número y periodo de la
+  estimación, frente facturado, sanción) se capturan por factura. Muchas
+  empresas escriben el número, los periodos y el contrato dentro de la
+  descripción del concepto; el sistema los lee de ahí como sugerencia (ver
+  "Lo que dice la descripción"). La sanción nunca viene en el CFDI.
 
 ### El módulo `extraction`
 
@@ -238,7 +240,8 @@ justificarla en `vitest.config.mts`.
 | `domain/invoice.ts` | Dominio | La factura leída: emisor, receptor, conceptos, impuestos, retenciones locales y timbre |
 | `domain/estimate-breakdown.ts` | Dominio | Desglose que piden las dependencias: importe, impuestos, total facturado, deducciones e importe líquido |
 | `application/ports/cfdi-reader.ts` | Aplicación | Puerto `CfdiReader` y los motivos por los que un documento no se puede leer |
-| `application/read-invoice.ts` | Aplicación | Caso de uso: lee la factura y calcula su desglose |
+| `domain/description-hints.ts` | Dominio | `readDescriptionHints`: número y periodo de la estimación, periodo y número del contrato, y lugares de la obra escritos en la descripción |
+| `application/read-invoice.ts` | Aplicación | Caso de uso: lee la factura, calcula su desglose y lee lo que dice su descripción (`hints`) |
 | `infrastructure/xml-cfdi-reader.ts` | Infraestructura | Adaptador que interpreta el XML de un CFDI 4.0 con `fast-xml-parser` |
 | `server.ts` | API pública | `readInvoiceFromXml(xml)` |
 | `testing/cfdi-fixtures.ts` | Pruebas | Constructor de CFDI ficticios |
@@ -251,6 +254,25 @@ complemento de impuestos locales. Rechaza con un motivo (`malformed-xml`,
 El desglose marca `matchesInvoiceTotal: false` cuando el importe líquido
 calculado no coincide con el total del CFDI, para que la interfaz pueda
 avisarlo en lugar de generar un documento con cifras que no cuadran.
+
+**Lo que dice la descripción.** Cada empresa redacta el concepto a su
+manera, así que lo que se lee ahí es una sugerencia que la persona confirma,
+nunca un dato seguro. Formas que se reconocen (sacadas de facturas reales):
+
+- Número: `ESTIMACIÓN No. 02 (DOS)`, `ESTIMACIÓN NO. 01`, `ESTIMACION No. 2`,
+  `ESTIM. 01`, `ESTIMACIÓN 01`.
+- Fechas: `28/10/2026`, `01-NOV-26`, `16/SEPTIEMBRE/2026`,
+  `01 DE NOVIEMBRE DE 2026`, `18 DE DICIEMBRE DEL 2026` y el inicio sin año
+  (`16 DE NOVIEMBRE AL 30 DE NOVIEMBRE 2026`), aun con saltos de línea.
+- Cada periodo `… AL …` se clasifica por la etiqueta más cercana antes de él:
+  `ESTIMACIÓN` o `EJECUCIÓN` → estimación; `CONTRATO` o `CONTRACTUAL` →
+  contrato; `CONVENIO` → se ignora.
+- Contrato: `CONTRATO No. AAO-…`, `CONTRATO NO: …`, `CONTRATO LP-…`.
+- Lugares de la obra: códigos como `10-200 NOMBRE` hasta la siguiente coma.
+  El frente facturado suele ser uno de ellos.
+
+Ni el frente facturado como tal ni la sanción aparecen en ningún CFDI de
+ejemplo: el frente se elige entre los lugares y la sanción se captura.
 
 ### El módulo `formats`
 
@@ -302,7 +324,10 @@ CFDI, así nunca se aplica el diseño de otra empresa. Lo que se puede cambiar
 es el contrato, entre los de esa empresa con el receptor del CFDI. La vista
 previa se muestra aunque la solicitud esté incompleta (`EstimateDraft`, con
 el contrato aún sin elegir) y lista en `blockers` lo que falta para poder
-generar: el número de estimación o la clave presupuestal.
+generar: el número de estimación o la clave presupuestal. Con lo que dice la
+descripción (`detected`) elige el contrato que menciona el CFDI cuando nadie
+eligió otro, y avisa si el número o el periodo del contrato del CFDI no
+coinciden con el catálogo. La pantalla llena con eso los campos vacíos.
 
 **Dónde vive el catálogo.** El repositorio es público y el catálogo real
 contiene cuentas bancarias, firmantes y logotipos de los clientes, así que

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_PREVIEW } from "../testing/document-fixtures";
-import { alignWithPreview, EMPTY_REVIEW_FORM, toRequestPayload } from "./review-form";
+import { alignWithPreview, EMPTY_REVIEW_FORM, prefillFromDetected, toRequestPayload } from "./review-form";
 
 describe("toRequestPayload", () => {
   it("deja sin dato lo que está en blanco", () => {
@@ -56,5 +56,41 @@ describe("alignWithPreview", () => {
 
     expect(form).toMatchObject({ contractId: "ej-bacheo", budgetKey: ["2026", "6141", "11"] });
     expect(empty.budgetKey).toEqual(["", "", ""]);
+  });
+});
+
+describe("prefillFromDetected", () => {
+  const DETECTED = {
+    estimateNumber: 2,
+    estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
+    contractPeriod: null,
+    contractNumber: null,
+    workFronts: ["10-200 PUEBLO DE EJEMPLO"],
+  };
+
+  it("llena los espacios vacíos con lo que dice el CFDI", () => {
+    expect(prefillFromDetected(EMPTY_REVIEW_FORM, DETECTED)).toMatchObject({
+      estimateNumber: "2",
+      periodFrom: "2026-11-16",
+      periodTo: "2026-11-30",
+      billedFront: "10-200 PUEBLO DE EJEMPLO",
+    });
+  });
+
+  it("no cambia lo que la persona ya escribió", () => {
+    const typed = { ...EMPTY_REVIEW_FORM, estimateNumber: "5", periodFrom: "2026-01-01", periodTo: "2026-01-15", billedFront: "OTRO" };
+
+    expect(prefillFromDetected(typed, DETECTED)).toEqual(typed);
+  });
+
+  it("no elige frente cuando el CFDI menciona varios lugares, ni inventa lo que no encontró", () => {
+    const form = prefillFromDetected(EMPTY_REVIEW_FORM, {
+      ...DETECTED,
+      estimateNumber: null,
+      estimatePeriod: null,
+      workFronts: ["10-001 UNO", "10-002 DOS"],
+    });
+
+    expect(form).toEqual(EMPTY_REVIEW_FORM);
   });
 });

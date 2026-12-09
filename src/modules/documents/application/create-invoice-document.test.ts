@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { EstimateBreakdown, Invoice, ReadInvoiceResult } from "@/modules/extraction";
+import type { DescriptionHints, EstimateBreakdown, Invoice, ReadInvoiceResult } from "@/modules/extraction";
 import type { EstimateRequest, FormatInvoiceResult, PreviewInvoiceResult } from "@/modules/formats";
 import { FakePdfRenderer, SAMPLE_DOCUMENT, SAMPLE_PREVIEW } from "../testing/document-fixtures";
 import {
@@ -15,6 +15,13 @@ const INVOICE = {
   issuer: { rfc: "CEJ010101AAA", name: "X", taxRegime: "601" },
 } as Invoice;
 const BREAKDOWN = { netAmount: 1 } as EstimateBreakdown;
+const HINTS: DescriptionHints = {
+  estimateNumber: 2,
+  estimatePeriod: null,
+  contractPeriod: null,
+  contractNumber: null,
+  workFronts: [],
+};
 const REQUEST: EstimateRequest = {
   contractId: "C-1",
   estimate: null,
@@ -38,7 +45,7 @@ function setup(
 describe("createInvoiceDocument", () => {
   it("lee el XML, aplica el formato y genera el PDF", async () => {
     const deps = setup(
-      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN },
+      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS },
       { ok: true, document: { ...SAMPLE_DOCUMENT, warnings: ["revisar"], missing: ["issuer.clabe"] } },
     );
 
@@ -71,7 +78,7 @@ describe("createInvoiceDocument", () => {
 
   it("se detiene si no se puede aplicar el formato", async () => {
     const deps = setup(
-      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN },
+      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS },
       { ok: false, reason: "unknown-contract" },
     );
 
@@ -85,7 +92,7 @@ describe("createInvoiceDocument", () => {
 describe("inspectInvoiceDocument", () => {
   it("dice qué datos faltan y los avisos sin generar el PDF", async () => {
     const deps = setup(
-      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN },
+      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS },
       { ok: true, document: { ...SAMPLE_DOCUMENT, warnings: ["revisar"], missing: ["contract.number"] } },
     );
 
@@ -108,11 +115,11 @@ describe("previewInvoiceDocument", () => {
   const DRAFT = { ...REQUEST, contractId: null };
 
   it("lee el XML y devuelve la vista previa", async () => {
-    const deps = setup({ ok: true, invoice: INVOICE, breakdown: BREAKDOWN }, { ok: true, document: SAMPLE_DOCUMENT });
+    const deps = setup({ ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS }, { ok: true, document: SAMPLE_DOCUMENT });
 
     const result = await previewInvoiceDocument("<xml/>", DRAFT, deps);
 
-    expect(deps.formatter.preview).toHaveBeenCalledWith({ invoice: INVOICE, breakdown: BREAKDOWN, draft: DRAFT });
+    expect(deps.formatter.preview).toHaveBeenCalledWith({ invoice: INVOICE, breakdown: BREAKDOWN, draft: DRAFT, hints: HINTS });
     expect(result).toEqual({ ok: true, data: SAMPLE_PREVIEW });
   });
 
@@ -127,7 +134,7 @@ describe("previewInvoiceDocument", () => {
 
   it("informa por qué no hay vista previa", async () => {
     const deps = setup(
-      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN },
+      { ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS },
       { ok: true, document: SAMPLE_DOCUMENT },
       { ok: false, reason: "no-contract-for-recipient" },
     );

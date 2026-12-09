@@ -122,8 +122,8 @@ describe("InvoiceReviewScreen", () => {
     });
     await chooseXml(user);
 
-    await user.type(await screen.findByLabelText("Número de estimación"), "2");
-    await user.type(screen.getByLabelText("Frente facturado"), "FRENTE 02");
+    await user.type(await screen.findByLabelText(/Número de estimación/), "2");
+    await user.type(screen.getByLabelText(/Frente facturado/), "FRENTE 02");
     await user.type(screen.getByLabelText("PENA CONVENCIONAL"), "100.50");
     await user.type(screen.getByLabelText("AÑO"), "2026");
     await user.tab();
@@ -206,7 +206,7 @@ describe("InvoiceReviewScreen", () => {
       "Se descargó RFC_FAC-101.pdf. No incluye: CLABE interbancaria.",
     );
 
-    await user.type(screen.getByLabelText("Frente facturado"), "X");
+    await user.type(screen.getByLabelText(/Frente facturado/), "X");
     expect(screen.queryByText(/Se descargó/)).toBeNull();
   });
 
@@ -264,5 +264,62 @@ describe("InvoiceReviewScreen", () => {
 
     await waitFor(() => expect(screen.getByLabelText("Elegir XML")).toBeDefined());
     expect(screen.queryByLabelText("Contrato")).toBeNull();
+  });
+
+  describe("con lo detectado en el CFDI", () => {
+    const DETECTED = {
+      estimateNumber: 2,
+      estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
+      contractPeriod: null,
+      contractNumber: null,
+      workFronts: ["10-001 COLONIA UNO", "10-002 COLONIA DOS"],
+    };
+
+    it("prellena la estimación, lo marca como detectado y actualiza la vista previa", async () => {
+      const { service, user } = setup({ preview: async () => withData({ detected: DETECTED }) });
+
+      await chooseXml(user);
+
+      await waitFor(() => expect(service.preview).toHaveBeenCalledTimes(2));
+      expect(lastPayload(service).estimate).toEqual({ number: 2, period: { from: "2026-11-16", to: "2026-11-30" } });
+      expect((screen.getByLabelText(/Número de estimación/) as HTMLInputElement).value).toBe("2");
+      expect(screen.getAllByText("Detectado en el CFDI.")).toHaveLength(3);
+      expect(
+        screen.getByText("El CFDI menciona 2 lugares de la obra; escribe o elige el que se factura."),
+      ).toBeDefined();
+      const front = screen.getByLabelText(/Frente facturado/);
+      expect(front.getAttribute("list")).toBe("work-fronts");
+      expect([...document.querySelectorAll("#work-fronts option")].map((option) => option.getAttribute("value"))).toEqual(
+        DETECTED.workFronts,
+      );
+
+      await user.clear(screen.getByLabelText(/Número de estimación/));
+      expect(screen.getAllByText("Detectado en el CFDI.")).toHaveLength(2);
+    });
+
+    it("marca el frente cuando el CFDI menciona uno solo", async () => {
+      const { user } = setup({
+        preview: async () => withData({ detected: { ...DETECTED, workFronts: ["10-001 COLONIA UNO"] } }),
+      });
+
+      await chooseXml(user);
+
+      await waitFor(() =>
+        expect((screen.getByLabelText(/Frente facturado/) as HTMLInputElement).value).toBe("10-001 COLONIA UNO"),
+      );
+      expect(screen.getAllByText("Detectado en el CFDI.")).toHaveLength(4);
+    });
+
+    it("no prellena nada en una nota de crédito", async () => {
+      const { service, user } = setup({
+        preview: async () =>
+          withData({ detected: DETECTED, invoice: { ...SAMPLE_PREVIEW.invoice, kind: "credit-note" } }),
+      });
+
+      await chooseXml(user);
+
+      await screen.findByLabelText("Contrato");
+      expect(service.preview).toHaveBeenCalledTimes(1);
+    });
   });
 });

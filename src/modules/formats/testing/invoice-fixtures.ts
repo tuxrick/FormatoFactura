@@ -1,4 +1,4 @@
-import type { EstimateBreakdown, Invoice } from "@/modules/extraction";
+import type { DescriptionHints, EstimateBreakdown, Invoice } from "@/modules/extraction";
 
 /** A made-up certified invoice of SAMPLE_COMPANY to SAMPLE_AGENCY. */
 export const SAMPLE_INVOICE: Invoice = {
@@ -56,4 +56,13 @@ export const SAMPLE_BREAKDOWN: EstimateBreakdown = {
   totalDeductions: 3500000,
   netAmount: 112500000,
   matchesInvoiceTotal: true,
+};
+
+/** A description that says nothing about the estimate. */
+export const NO_HINTS: DescriptionHints = {
+  estimateNumber: null,
+  estimatePeriod: null,
+  contractPeriod: null,
+  contractNumber: null,
+  workFronts: [],
 };

@@ -1,3 +1,4 @@
+import type { DescriptionHints } from "@/modules/extraction";
 import type { InvoicePreviewData, Supplements } from "@/modules/formats";
 import type { RequestPayload } from "../application/ports/document-service";
 
@@ -52,5 +53,21 @@ export function alignWithPreview(form: ReviewForm, data: InvoicePreviewData): Re
     ...form,
     contractId: data.contractId,
     budgetKey: Array.from({ length: columns }, (_, index) => form.budgetKey[index] ?? ""),
+  };
+}
+
+/**
+ * Fills the blanks with what the CFDI's description says. Only blanks: what a
+ * person typed always wins. A billed front is filled in only when the
+ * description names a single place.
+ */
+export function prefillFromDetected(form: ReviewForm, detected: DescriptionHints): ReviewForm {
+  const period = detected.estimatePeriod;
+  return {
+    ...form,
+    estimateNumber: form.estimateNumber || (detected.estimateNumber?.toString() ?? ""),
+    periodFrom: form.periodFrom || (period?.from ?? ""),
+    periodTo: form.periodTo || (period?.to ?? ""),
+    billedFront: form.billedFront || (detected.workFronts.length === 1 ? detected.workFronts[0] : ""),
   };
 }

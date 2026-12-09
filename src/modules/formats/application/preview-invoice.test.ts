@@ -7,7 +7,7 @@ import {
   SAMPLE_CONTRACT,
   SAMPLE_REQUEST,
 } from "../testing/catalog-fixtures";
-import { SAMPLE_BREAKDOWN, SAMPLE_INVOICE } from "../testing/invoice-fixtures";
+import { NO_HINTS, SAMPLE_BREAKDOWN, SAMPLE_INVOICE } from "../testing/invoice-fixtures";
 import { previewInvoice } from "./preview-invoice";
 
 const DRAFT: EstimateDraft = { ...SAMPLE_REQUEST, contractId: null };
@@ -25,7 +25,7 @@ function catalog(contracts = [SAMPLE_CONTRACT, SECOND_CONTRACT, CONTRACT_WITH_OT
 }
 
 function preview(draft: EstimateDraft = DRAFT, repository = catalog()) {
-  return previewInvoice({ invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft }, repository);
+  return previewInvoice({ invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft, hints: NO_HINTS }, repository);
 }
 
 describe("previewInvoice", () => {
@@ -98,6 +98,7 @@ describe("previewInvoice", () => {
         invoice: { ...SAMPLE_INVOICE, kind: "credit-note", series: null },
         breakdown: SAMPLE_BREAKDOWN,
         draft: { ...DRAFT, estimate: null },
+        hints: NO_HINTS,
       },
       catalog(),
     );
@@ -107,7 +108,7 @@ describe("previewInvoice", () => {
 
   it("rechaza una empresa que no está en el catálogo", async () => {
     const result = await previewInvoice(
-      { invoice: { ...SAMPLE_INVOICE, issuer: { ...SAMPLE_INVOICE.issuer, rfc: "XXX" } }, breakdown: SAMPLE_BREAKDOWN, draft: DRAFT },
+      { invoice: { ...SAMPLE_INVOICE, issuer: { ...SAMPLE_INVOICE.issuer, rfc: "XXX" } }, breakdown: SAMPLE_BREAKDOWN, draft: DRAFT, hints: NO_HINTS },
       catalog(),
     );
 
@@ -118,5 +119,53 @@ describe("previewInvoice", () => {
     const result = await preview(DRAFT, catalog([CONTRACT_WITH_OTHER_AGENCY, { ...SAMPLE_CONTRACT, id: "X", agencyId: "no-existe" }]));
 
     expect(result).toEqual({ ok: false, reason: "no-contract-for-recipient" });
+  });
+
+  describe("con lo que dice la descripción del CFDI", () => {
+    const HINTS = { ...NO_HINTS, contractNumber: "ej-obra-002-2026", estimateNumber: 3 };
+
+    function previewWithHints(hints: typeof NO_HINTS, draft: EstimateDraft = DRAFT) {
+      const numbered = { ...SECOND_CONTRACT, number: "EJ-OBRA-002-2026" };
+      return previewInvoice(
+        { invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft, hints },
+        catalog([SAMPLE_CONTRACT, numbered]),
+      );
+    }
+
+    it("elige el contrato que menciona y entrega lo detectado", async () => {
+      const result = await previewWithHints(HINTS);
+
+      expect(result).toMatchObject({ ok: true, data: { contractId: SECOND_CONTRACT.id, detected: HINTS } });
+    });
+
+    it("respeta el contrato que eligió la persona y avisa que no es el mencionado", async () => {
+      const result = await previewWithHints(HINTS, { ...DRAFT, contractId: SAMPLE_CONTRACT.id });
+
+      expect(result.ok && result.data.preview.warnings).toEqual([
+        "El CFDI menciona el contrato ej-obra-002-2026, pero el elegido es EJ-OBRA-001-2026.",
+      ]);
+    });
+
+    it("avisa cuando el periodo del contrato no coincide con el catálogo", async () => {
+      const result = await previewWithHints({
+        ...NO_HINTS,
+        contractPeriod: { from: "2026-11-01", to: "2026-12-15" },
+      });
+
+      expect(result.ok && result.data.preview.warnings).toEqual([
+        "El CFDI dice que el periodo del contrato es del 01 de noviembre de 2026 al 15 de diciembre de 2026; " +
+          "en el catálogo es del 01 de noviembre de 2026 al 31 de diciembre de 2026.",
+      ]);
+    });
+
+    it("no avisa cuando coinciden", async () => {
+      const result = await previewWithHints({
+        ...NO_HINTS,
+        contractNumber: "EJ-OBRA-001-2026",
+        contractPeriod: SAMPLE_CONTRACT.period,
+      });
+
+      expect(result.ok && result.data.preview.warnings).toEqual([]);
+    });
   });
 });

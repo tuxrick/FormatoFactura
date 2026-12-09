@@ -1,5 +1,6 @@
-import type { EstimateBreakdown, Invoice, InvoiceKind } from "@/modules/extraction";
-import type { Agency, Contract } from "../domain/catalog";
+import type { DescriptionHints, EstimateBreakdown, Invoice, InvoiceKind } from "@/modules/extraction";
+import { formatLongDate } from "@/shared/lib/dates";
+import type { Agency, Contract, DateRange } from "../domain/catalog";
 import type { EstimateDraft } from "../domain/estimate-request";
 import { composeInvoicePreview, type InvoicePreview } from "../domain/invoice-preview";
 import type { FormatFailureReason } from "./format-invoice";
@@ -26,6 +27,8 @@ export interface InvoicePreviewData {
   agency: { name: string; budgetKeyColumns: string[]; sanctionLabel: string | null };
   preview: InvoicePreview;
   blockers: PreviewBlocker[];
+  /** What the CFDI's description says about the estimate, to fill in the form. */
+  detected: DescriptionHints;
 }
 
 export type PreviewInvoiceResult =
@@ -36,6 +39,7 @@ export interface PreviewInvoiceInput {
   invoice: Invoice;
   breakdown: EstimateBreakdown;
   draft: EstimateDraft;
+  hints: DescriptionHints;
 }
 
 function blockersOf(invoice: Invoice, draft: EstimateDraft, agency: Agency): PreviewBlocker[] {
@@ -48,6 +52,33 @@ function blockersOf(invoice: Invoice, draft: EstimateDraft, agency: Agency): Pre
   return blockers;
 }
 
+/** Contract numbers as people type them: no spaces, any case. */
+function sameNumber(a: string, b: string): boolean {
+  const clean = (value: string) => value.replace(/\s+/g, "").toUpperCase();
+  return clean(a) === clean(b);
+}
+
+function rangeText({ from, to }: DateRange): string {
+  return `del ${formatLongDate(from).toLowerCase()} al ${formatLongDate(to).toLowerCase()}`;
+}
+
+/** Where the CFDI's description contradicts the catalog, so a person checks it. */
+function detectionWarnings(hints: DescriptionHints, contract: Contract): string[] {
+  const warnings: string[] = [];
+  if (hints.contractNumber && contract.number && !sameNumber(hints.contractNumber, contract.number)) {
+    warnings.push(
+      `El CFDI menciona el contrato ${hints.contractNumber}, pero el elegido es ${contract.number}.`,
+    );
+  }
+  const period = hints.contractPeriod;
+  if (period && (period.from !== contract.period.from || period.to !== contract.period.to)) {
+    warnings.push(
+      `El CFDI dice que el periodo del contrato es ${rangeText(period)}; en el catálogo es ${rangeText(contract.period)}.`,
+    );
+  }
+  return warnings;
+}
+
 /**
  * Use case: shows how a CFDI will look once formatted, before generating it.
  * The company comes from the CFDI and cannot change; the contract can, among
@@ -55,7 +86,7 @@ function blockersOf(invoice: Invoice, draft: EstimateDraft, agency: Agency): Pre
  * an incomplete request still gets a preview, with what blocks it listed.
  */
 export async function previewInvoice(
-  { invoice, breakdown, draft }: PreviewInvoiceInput,
+  { invoice, breakdown, draft, hints }: PreviewInvoiceInput,
   catalog: CatalogRepository,
 ): Promise<PreviewInvoiceResult> {
   const company = await catalog.findCompany(invoice.issuer.rfc);
@@ -68,8 +99,19 @@ export async function previewInvoice(
   }
   if (options.length === 0) return { ok: false, reason: "no-contract-for-recipient" };
 
-  const { contract, agency } = options.find((option) => option.contract.id === draft.contractId) ?? options[0];
+  // The chosen contract; else the one the CFDI mentions; else the first.
+  const { contract, agency } =
+    options.find((option) => option.contract.id === draft.contractId) ??
+    options.find(
+      (option) =>
+        draft.contractId === null &&
+        hints.contractNumber !== null &&
+        option.contract.number !== null &&
+        sameNumber(option.contract.number, hints.contractNumber),
+    ) ??
+    options[0];
   const request = { ...draft, contractId: contract.id };
+  const preview = composeInvoicePreview({ invoice, breakdown, request, company, agency, contract });
 
   return {
     ok: true,
@@ -92,8 +134,9 @@ export async function previewInvoice(
         budgetKeyColumns: agency.budgetKeyColumns,
         sanctionLabel: agency.sanctionLabel,
       },
-      preview: composeInvoicePreview({ invoice, breakdown, request, company, agency, contract }),
+      preview: { ...preview, warnings: [...preview.warnings, ...detectionWarnings(hints, contract)] },
       blockers: blockersOf(invoice, draft, agency),
+      detected: hints,
     },
   };
 }

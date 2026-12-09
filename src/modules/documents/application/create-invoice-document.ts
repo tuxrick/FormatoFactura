@@ -89,7 +89,12 @@ export async function previewInvoiceDocument(
   const read = reader.read(xml);
   if (!read.ok) return { ok: false, failure: { step: "read", reason: read.reason } };
 
-  const preview = await formatter.preview({ invoice: read.invoice, breakdown: read.breakdown, draft });
+  const preview = await formatter.preview({
+    invoice: read.invoice,
+    breakdown: read.breakdown,
+    draft,
+    hints: read.hints,
+  });
   if (!preview.ok) return { ok: false, failure: { step: "format", reason: preview.reason } };
   return { ok: true, data: preview.data };
 }

@@ -46,6 +46,9 @@ export const REVIEW_MESSAGES = {
   periodFrom: "Periodo desde",
   periodTo: "Periodo hasta",
   billedFront: "Frente facturado",
+  detected: "Detectado en el CFDI.",
+  frontOptions: (count: number) =>
+    `El CFDI menciona ${count} lugares de la obra; escribe o elige el que se factura.`,
   sanction: "Sanción",
   previewSection: "Antes y después",
   columns: { field: "Dato", before: "Antes (CFDI)", after: "Después (factura)", state: "Estado" },

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readDescriptionHints } from "../domain/description-hints";
 import { computeEstimateBreakdown } from "../domain/estimate-breakdown";
 import { DEFAULT_INVOICE } from "../testing/cfdi-fixtures";
 import type { CfdiReader, ReadCfdiResult } from "./ports/cfdi-reader";
@@ -17,13 +18,14 @@ describe("readInvoice", () => {
     expect(reader.read).toHaveBeenCalledExactlyOnceWith("<xml />");
   });
 
-  it("devuelve la factura con su desglose de estimación", () => {
+  it("devuelve la factura con su desglose y lo que dice su descripción", () => {
     const reader = readerReturning({ ok: true, invoice: DEFAULT_INVOICE });
 
     expect(readInvoice("<xml />", reader)).toEqual({
       ok: true,
       invoice: DEFAULT_INVOICE,
       breakdown: computeEstimateBreakdown(DEFAULT_INVOICE),
+      hints: readDescriptionHints(DEFAULT_INVOICE.concepts.map((concept) => concept.description).join("\n")),
     });
   });
 

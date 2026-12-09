@@ -3,7 +3,13 @@
 import { useRef, useState } from "react";
 import type { CompletableField, InvoicePreviewData } from "@/modules/formats";
 import type { DocumentService } from "../application/ports/document-service";
-import { alignWithPreview, EMPTY_REVIEW_FORM, toRequestPayload, type ReviewForm } from "./review-form";
+import {
+  alignWithPreview,
+  EMPTY_REVIEW_FORM,
+  prefillFromDetected,
+  toRequestPayload,
+  type ReviewForm,
+} from "./review-form";
 import { REVIEW_MESSAGES } from "./review-messages";
 
 export type SaveFile = (content: Blob, fileName: string) => void;
@@ -63,11 +69,14 @@ export function useInvoiceReview(service: DocumentService, saveFile: SaveFile) {
       commit({ ...INITIAL_STATE, error: response.error, problems: response.problems });
       return;
     }
+    const aligned = alignWithPreview(EMPTY_REVIEW_FORM, response.data);
+    const form =
+      response.data.invoice.kind === "income" ? prefillFromDetected(aligned, response.data.detected) : aligned;
     commit({
       step: "review",
       fileName: file.name,
       xml,
-      form: alignWithPreview(EMPTY_REVIEW_FORM, response.data),
+      form,
       data: response.data,
       refreshing: false,
       generating: false,
@@ -75,6 +84,8 @@ export function useInvoiceReview(service: DocumentService, saveFile: SaveFile) {
       error: null,
       problems: [],
     });
+    // What was detected changes the preview: show it as it will be printed.
+    if (JSON.stringify(form) !== JSON.stringify(aligned)) await refresh();
   }
 
   async function refresh() {

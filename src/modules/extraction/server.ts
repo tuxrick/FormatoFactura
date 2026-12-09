@@ -7,6 +7,7 @@ import { XmlCfdiReader } from "./infrastructure/xml-cfdi-reader";
 
 export type { UnreadableReason } from "./application/ports/cfdi-reader";
 export type { ReadInvoiceResult } from "./application/read-invoice";
+export type { DateRangeHint, DescriptionHints } from "./domain/description-hints";
 export type { EstimateBreakdown } from "./domain/estimate-breakdown";
 export type {
   Invoice,

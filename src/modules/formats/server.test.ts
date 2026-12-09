@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { catalogDirectory, formatInvoice, previewInvoice } from "./server";
 import { SAMPLE_REQUEST } from "./testing/catalog-fixtures";
-import { SAMPLE_BREAKDOWN, SAMPLE_INVOICE } from "./testing/invoice-fixtures";
+import { NO_HINTS, SAMPLE_BREAKDOWN, SAMPLE_INVOICE } from "./testing/invoice-fixtures";
 
 describe("catalogDirectory", () => {
   it("usa .catalog del proyecto si no se configura otra carpeta", () => {
@@ -32,7 +32,7 @@ describe("formatInvoice", () => {
 describe("previewInvoice", () => {
   it("muestra la vista previa con el catálogo de la carpeta indicada", async () => {
     const result = await previewInvoice(
-      { invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft: { ...SAMPLE_REQUEST, contractId: null } },
+      { invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft: { ...SAMPLE_REQUEST, contractId: null }, hints: NO_HINTS },
       path.resolve("catalog.example"),
     );
 

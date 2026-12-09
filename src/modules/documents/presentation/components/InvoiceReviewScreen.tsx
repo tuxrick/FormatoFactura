@@ -67,6 +67,7 @@ function ReviewPanel({ state, update, refresh, generate, reset }: { state: Revie
             form={form}
             budgetKeyColumns={data.agency.budgetKeyColumns}
             sanctionLabel={data.agency.sanctionLabel}
+            detected={data.detected}
             onChange={update}
             onCommit={() => void refresh()}
           />

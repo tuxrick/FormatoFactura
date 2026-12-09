@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { DescriptionHints } from "@/modules/extraction";
 import type { ReviewForm } from "../review-form";
 import { REVIEW_MESSAGES } from "../review-messages";
 
@@ -6,26 +7,44 @@ interface EstimateFieldsProps {
   form: ReviewForm;
   budgetKeyColumns: string[];
   sanctionLabel: string | null;
+  detected: DescriptionHints;
   onChange: (patch: Partial<ReviewForm>, options?: { refresh?: boolean }) => void;
   onCommit: () => void;
 }
 
 const INPUT = "h-8 w-full rounded-control border border-control bg-surface px-2";
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, note, children }: { label: string; note?: string | null; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[12px] font-medium text-muted">{label}</span>
       {children}
+      {note && <span className="text-[12px] text-muted">{note}</span>}
     </label>
   );
 }
 
+/** Says so when the value shown is the one read from the CFDI. */
+function detectedNote(value: string, detected: string | null | undefined): string | null {
+  return value !== "" && value === detected ? REVIEW_MESSAGES.detected : null;
+}
+
 /** What the CFDI does not say: which estimate this is, its period, front and deductions. */
-export function EstimateFields({ form, budgetKeyColumns, sanctionLabel, onChange, onCommit }: EstimateFieldsProps) {
+export function EstimateFields({
+  form,
+  budgetKeyColumns,
+  sanctionLabel,
+  detected,
+  onChange,
+  onCommit,
+}: EstimateFieldsProps) {
+  const fronts = detected.workFronts;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Field label={REVIEW_MESSAGES.estimateNumber}>
+      <Field
+        label={REVIEW_MESSAGES.estimateNumber}
+        note={detectedNote(form.estimateNumber, detected.estimateNumber?.toString())}
+      >
         <input
           type="number"
           min={1}
@@ -37,7 +56,7 @@ export function EstimateFields({ form, budgetKeyColumns, sanctionLabel, onChange
           className={INPUT}
         />
       </Field>
-      <Field label={REVIEW_MESSAGES.periodFrom}>
+      <Field label={REVIEW_MESSAGES.periodFrom} note={detectedNote(form.periodFrom, detected.estimatePeriod?.from)}>
         <input
           type="date"
           value={form.periodFrom}
@@ -45,7 +64,7 @@ export function EstimateFields({ form, budgetKeyColumns, sanctionLabel, onChange
           className={INPUT}
         />
       </Field>
-      <Field label={REVIEW_MESSAGES.periodTo}>
+      <Field label={REVIEW_MESSAGES.periodTo} note={detectedNote(form.periodTo, detected.estimatePeriod?.to)}>
         <input
           type="date"
           value={form.periodTo}
@@ -65,15 +84,26 @@ export function EstimateFields({ form, budgetKeyColumns, sanctionLabel, onChange
         />
       </Field>
       <div className="sm:col-span-2 lg:col-span-4">
-        <Field label={REVIEW_MESSAGES.billedFront}>
+        <Field
+          label={REVIEW_MESSAGES.billedFront}
+          note={fronts.length > 1 ? REVIEW_MESSAGES.frontOptions(fronts.length) : detectedNote(form.billedFront, fronts[0])}
+        >
           <input
             type="text"
+            list={fronts.length > 0 ? "work-fronts" : undefined}
             value={form.billedFront}
             onChange={(event) => onChange({ billedFront: event.target.value })}
             onBlur={onCommit}
             className={INPUT}
           />
         </Field>
+        {fronts.length > 0 && (
+          <datalist id="work-fronts">
+            {fronts.map((front) => (
+              <option key={front} value={front} />
+            ))}
+          </datalist>
+        )}
       </div>
       {budgetKeyColumns.map((column, index) => (
         <Field key={column} label={column}>
