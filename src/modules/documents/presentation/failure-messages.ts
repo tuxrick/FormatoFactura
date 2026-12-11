@@ -24,3 +24,7 @@ const FORMAT_MESSAGES: Record<Extract<DocumentFailure, { step: "format" }>["reas
 export function describeDocumentFailure(failure: DocumentFailure): string {
   return failure.step === "read" ? READ_MESSAGES[failure.reason] : FORMAT_MESSAGES[failure.reason];
 }
+
+/** The server cannot read the company catalog: a setup problem, not the user's. */
+export const CATALOG_UNAVAILABLE =
+  "El catálogo de empresas no está disponible en el servidor. Avisa a quien administra el sistema.";

@@ -20,8 +20,14 @@ export interface CompanyDesign {
   primaryColor: string;
   /** Secondary colors, e.g. the stripe under a band header. */
   accentColors: string[];
-  /** Absolute path of a PNG or JPG logo; null prints the company name instead. */
-  logoPath: string | null;
+  /** The company's logo; null prints the company name instead. */
+  logo: CompanyLogo | null;
+}
+
+/** A logo image, already loaded: the catalog may not live on a disk. */
+export interface CompanyLogo {
+  format: "png" | "jpg";
+  data: Uint8Array;
 }
 
 export interface BankAccount {

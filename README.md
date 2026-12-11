@@ -10,7 +10,7 @@ Implementado: página que recibe el XML del CFDI, muestra cada dato antes y
 después, deja elegir el contrato, capturar los datos de la estimación y lo
 que falta, y genera el PDF; lectura del XML; diseño por empresa y reglas por
 dependencia; generación desde la terminal. Las facturas no se guardan.
-Pendiente: aceptar el ZIP, catálogo en producción e inicio de sesión.
+Pendiente: aceptar el ZIP e inicio de sesión.
 
 ## Usar la página
 
@@ -81,7 +81,28 @@ La aplicación queda en http://localhost:3000.
 
 | Variable | Valor | Uso |
 | --- | --- | --- |
-| `CATALOG_DIR` | ruta | Carpeta del catálogo de empresas y dependencias. Por omisión `.catalog`. |
+| `CATALOG_DIR` | ruta | Carpeta del catálogo de empresas y dependencias. Tiene prioridad sobre Blob. |
+| `BLOB_READ_WRITE_TOKEN` | token | Almacén privado de Vercel Blob con el catálogo. Vercel la define al conectar el almacén al proyecto. Sin ella ni `CATALOG_DIR` se usa `.catalog`. |
+| `VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID` | token e id | Otra forma de llegar al mismo almacén; es lo que trae `vercel env pull`, porque el token de arriba es secreto y no se descarga. Tienen prioridad sobre `BLOB_READ_WRITE_TOKEN`. |
+
+## Catálogo en producción (Vercel)
+
+El catálogo real nunca va al repositorio: en Vercel vive en un almacén
+**privado** de Vercel Blob.
+
+1. En el proyecto de Vercel: Storage → Create → Blob, acceso **Private**, y
+   marca «Add a read-write token env var» y conéctalo al proyecto (crea
+   `BLOB_READ_WRITE_TOKEN` y `BLOB_STORE_ID` en Production y Preview).
+2. Trae las credenciales a tu máquina:
+   `vercel env pull .env.local --environment=production`. El token de
+   lectura y escritura llega como `[SENSITIVE]`; se usan `VERCEL_OIDC_TOKEN`
+   y `BLOB_STORE_ID`. El token OIDC caduca en unas horas: si la subida falla
+   por eso, vuelve a hacer este paso.
+3. Sube el catálogo: `npm run catalog:upload` (por omisión `.catalog`; otra
+   carpeta con `--from`). Revisa el catálogo antes de subirlo y no reemplaza
+   nada si tiene errores.
+4. Vuelve a desplegar solo la primera vez, para que tome la variable. Después
+   basta con repetir el paso 3 cada vez que cambie el catálogo.
 
 ## Arquitectura
 

@@ -10,9 +10,9 @@ interface HeaderProps {
 
 /** The company logo, or its name in its color when it has none. */
 function Logo({ document, height, color }: { document: FormattedInvoice; height: number; color: string }) {
-  const { logoPath } = document.design;
-  if (logoPath) {
-    return <Image src={logoPath} style={{ height, objectFit: "contain" }} />;
+  const { logo } = document.design;
+  if (logo) {
+    return <Image src={{ data: Buffer.from(logo.data), format: logo.format }} style={{ height, objectFit: "contain" }} />;
   }
   return <Text style={{ fontWeight: "bold", fontSize: 13, color }}>{document.issuer.name}</Text>;
 }

@@ -287,9 +287,12 @@ ejemplo: el frente se elige entre los lugares y la sanción se captura.
 | `application/ports/catalog-repository.ts` | Aplicación | Puerto `CatalogRepository` |
 | `application/format-invoice.ts` | Aplicación | Caso de uso: busca contrato, empresa y dependencia, valida que correspondan al CFDI y compone el documento |
 | `application/preview-invoice.ts` | Aplicación | Caso de uso: la vista previa con la empresa del CFDI, sus contratos con ese cliente, el elegido (o el primero) y lo que aún impide generar |
-| `infrastructure/json-catalog-repository.ts` | Infraestructura | Catálogo en una carpeta con `catalog.json` y logotipos |
+| `infrastructure/json-catalog-repository.ts` | Infraestructura | `CatalogRepository` sobre `catalog.json` y logotipos, vengan de donde vengan; `copyCatalog` lo revisa y lo copia a otro lugar |
+| `infrastructure/catalog-files.ts` | Infraestructura | `CatalogFiles`: de dónde se leen los archivos del catálogo; `DirectoryCatalogFiles` para una carpeta |
+| `infrastructure/blob-catalog-files.ts` | Infraestructura | `BlobCatalogFiles`: el almacén privado de Vercel Blob (`catalog/`), para producción |
+| `presentation/cli/upload-catalog-command.ts` | Presentación | Comando `catalog:upload`: sube el catálogo a Blob |
 | `infrastructure/estimate-request-parser.ts`, `json-schemas.ts` | Infraestructura | Validación con `zod` del catálogo y de la solicitud |
-| `index.ts` / `server.ts` | API pública | Tipos y `COMPLETABLE_FIELDS` / `formatInvoice`, `previewInvoice`, `parseEstimateRequest`, `parseEstimateDraft`, `catalogDirectory` |
+| `index.ts` / `server.ts` | API pública | Tipos y `COMPLETABLE_FIELDS` / `formatInvoice`, `previewInvoice`, `parseEstimateRequest`, `parseEstimateDraft`, `catalogSource`, `catalogFolder`, `uploadCatalogFromCommandLine` |
 
 **Diseño por empresa.** Cada empresa elige una disposición (`band`: banda de
 color con título y logotipo; `classic`: logotipo a la izquierda y recuadro de
@@ -331,9 +334,28 @@ coinciden con el catálogo. La pantalla llena con eso los campos vacíos.
 
 **Dónde vive el catálogo.** El repositorio es público y el catálogo real
 contiene cuentas bancarias, firmantes y logotipos de los clientes, así que
-**nunca se versiona**: vive en `.catalog/` (ignorado por git) o en la carpeta
-de `CATALOG_DIR`. En el repositorio solo está `catalog.example/`, ficticio,
-que también usan las pruebas. Falta decidir dónde vivirá en producción.
+**nunca se versiona**. En el repositorio solo está `catalog.example/`,
+ficticio, que también usan las pruebas. `catalogSource()` elige de dónde se
+lee, en este orden:
+
+1. La carpeta de `CATALOG_DIR`, si está definida.
+2. El almacén **privado** de Vercel Blob (carpeta `catalog/`) si hay
+   credenciales (`blobCredentials()`): `VERCEL_OIDC_TOKEN` con
+   `BLOB_STORE_ID`, como las trae `vercel env pull`, o si no
+   `BLOB_READ_WRITE_TOKEN`, como lo tiene el despliegue. Los archivos no
+   tienen URL pública; solo el servidor los lee, con esas credenciales y sin la caché
+   de la CDN, de modo que un catálogo nuevo se usa sin volver a desplegar.
+3. `.catalog/` del proyecto (ignorado por git), para desarrollar.
+
+El catálogo se sube con `npm run catalog:upload`, que lo valida completo
+(esquema y logotipos PNG/JPG) antes de escribir y sube `catalog.json` al
+final, para que nunca apunte a un logotipo que aún no está. Los logotipos
+llegan al PDF ya cargados en memoria (`CompanyLogo`), no como ruta de disco.
+
+Si el catálogo no se puede leer, los endpoints responden 503 con un mensaje
+para el usuario ("El catálogo de empresas no está disponible…") y el detalle
+queda solo en el registro del servidor; cualquier otra falla inesperada
+responde 500 sin detalles.
 
 ### El módulo `documents`
 
@@ -368,5 +390,3 @@ exactamente como se timbró.
 - La página acepta solo el XML. Falta aceptar el ZIP del sistema de
   facturación (XML + PDF) y tomar de él el XML.
 - Los endpoints de `/api/documents` no exigen sesión.
-- No está decidido dónde vivirá el catálogo en producción (Vercel no tiene
-  disco persistente).

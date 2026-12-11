@@ -1,8 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { FormattedInvoice } from "@/modules/formats";
 import { SAMPLE_DOCUMENT } from "../testing/document-fixtures";
 import { qrCodeDataUrl, ReactPdfRenderer } from "./react-pdf-renderer";
@@ -14,18 +11,7 @@ const PIXEL_PNG = Buffer.from(
 );
 
 const renderer = new ReactPdfRenderer();
-let directory: string;
-let logoPath: string;
-
-beforeAll(async () => {
-  directory = await mkdtemp(path.join(tmpdir(), "logo-"));
-  logoPath = path.join(directory, "logo.png");
-  await writeFile(logoPath, PIXEL_PNG);
-});
-
-afterAll(async () => {
-  await rm(directory, { recursive: true, force: true });
-});
+const logo = { format: "png" as const, data: new Uint8Array(PIXEL_PNG) };
 
 function pdfText(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("latin1");
@@ -55,7 +41,7 @@ describe("ReactPdfRenderer", () => {
 
   it("genera el diseño clásico con logotipo", async () => {
     const bytes = await render({
-      design: { ...SAMPLE_DOCUMENT.design, layout: "classic", logoPath },
+      design: { ...SAMPLE_DOCUMENT.design, layout: "classic", logo },
     });
 
     expect(pageCount(bytes)).toBe(1);
@@ -64,7 +50,7 @@ describe("ReactPdfRenderer", () => {
 
   it("dibuja el logotipo en el diseño de banda y la franja con el color principal si no hay otros", async () => {
     const bytes = await render({
-      design: { ...SAMPLE_DOCUMENT.design, accentColors: [], logoPath },
+      design: { ...SAMPLE_DOCUMENT.design, accentColors: [], logo },
     });
 
     expect(pdfText(bytes)).toContain("/Subtype /Image");

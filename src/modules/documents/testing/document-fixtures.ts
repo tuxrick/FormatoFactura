@@ -3,7 +3,7 @@ import type { PdfRenderer } from "../application/ports/pdf-renderer";
 
 /** A made-up invoice already formatted, as the formats module would hand it over. */
 export const SAMPLE_DOCUMENT: FormattedInvoice = {
-  design: { layout: "band", primaryColor: "#1f2937", accentColors: ["#2563eb", "#9ca3af"], logoPath: null },
+  design: { layout: "band", primaryColor: "#1f2937", accentColors: ["#2563eb", "#9ca3af"], logo: null },
   title: "FACTURA",
   seriesFolio: "FAC 101",
   issuer: {

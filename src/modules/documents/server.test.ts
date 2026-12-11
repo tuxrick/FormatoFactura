@@ -10,10 +10,12 @@ import {
   previewInvoiceDocument,
   renderInvoiceFromCommandLine,
 } from "./server";
+import { catalogFolder } from "@/modules/formats/server";
 
-const EXAMPLE = path.resolve("catalog.example");
-const XML = path.join(EXAMPLE, "invoices", "sample-invoice.xml");
-const REQUEST = path.join(EXAMPLE, "requests", "sample-estimate.json");
+const EXAMPLE_FOLDER = path.resolve("catalog.example");
+const EXAMPLE = catalogFolder(EXAMPLE_FOLDER);
+const XML = path.join(EXAMPLE_FOLDER, "invoices", "sample-invoice.xml");
+const REQUEST = path.join(EXAMPLE_FOLDER, "requests", "sample-estimate.json");
 
 let output: string;
 
@@ -61,7 +63,7 @@ describe("renderInvoiceFromCommandLine", () => {
     const target = path.join(output, "pdfs");
 
     const code = await renderInvoiceFromCommandLine([
-      "--xml", XML, "--request", REQUEST, "--catalog", EXAMPLE, "--out", target,
+      "--xml", XML, "--request", REQUEST, "--catalog", EXAMPLE_FOLDER, "--out", target,
     ]);
 
     expect(code).toBe(0);
@@ -91,7 +93,7 @@ describe("previewInvoiceDocument", () => {
 
 describe("documentHandlers", () => {
   it("usa el catálogo configurado para la vista previa y el PDF", async () => {
-    vi.stubEnv("CATALOG_DIR", EXAMPLE);
+    vi.stubEnv("CATALOG_DIR", EXAMPLE_FOLDER);
     const xml = await readFile(XML, "utf8");
     const body = JSON.stringify({ xml, request: { ...SAMPLE_REQUEST, sanctionAmount: "0" } });
 
@@ -100,5 +102,18 @@ describe("documentHandlers", () => {
 
     expect(preview.status).toBe(200);
     expect(pdf.status).toBe(200);
+  });
+
+  it("explica que falta el catálogo en vez de fallar sin mensaje", async () => {
+    vi.stubEnv("CATALOG_DIR", path.join(tmpdir(), "no-existe-el-catalogo"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const xml = await readFile(XML, "utf8");
+    const body = JSON.stringify({ xml, request: { ...SAMPLE_REQUEST, sanctionAmount: "0" } });
+
+    const response = await documentHandlers.preview(new Request("http://localhost", { method: "POST", body }));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toMatch(/catálogo de empresas no está disponible/);
+    expect(console.error).toHaveBeenCalled();
   });
 });

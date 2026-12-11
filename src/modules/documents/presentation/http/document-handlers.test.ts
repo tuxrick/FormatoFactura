@@ -15,6 +15,8 @@ const REQUEST: EstimateRequest = {
 };
 const DRAFT = { ...REQUEST, contractId: null };
 
+class SetupError extends Error {}
+
 function setup(overrides: Partial<DocumentHandlerDependencies> = {}) {
   const deps = {
     parseDraft: vi.fn(() => ({ ok: true as const, draft: DRAFT })),
@@ -27,6 +29,8 @@ function setup(overrides: Partial<DocumentHandlerDependencies> = {}) {
       warnings: [],
       missing: ["issuer.bank" as const, "contract.number" as const],
     })),
+    describeSetupError: vi.fn((error: unknown) => (error instanceof SetupError ? "Falta configurar" : null)),
+    reportError: vi.fn(),
     ...overrides,
   };
   return { deps, handlers: createDocumentHandlers(deps) };
@@ -141,6 +145,34 @@ describe("createDocumentHandlers", () => {
         error: "Falta el número y el periodo de la estimación.",
         problems: [],
       });
+    });
+  });
+
+  describe("cuando algo falla en el servidor", () => {
+    it.each(["preview", "generate"] as const)(
+      "%s explica un problema de configuración y lo registra",
+      async (endpoint) => {
+        const error = new SetupError("sin catálogo");
+        const { deps, handlers } = setup({
+          preview: vi.fn(async () => Promise.reject(error)),
+          create: vi.fn(async () => Promise.reject(error)),
+        });
+
+        const response = await handlers[endpoint](post({ xml: "<xml />", request: REQUEST }));
+
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual({ error: "Falta configurar", problems: [] });
+        expect(deps.reportError).toHaveBeenCalledWith(error);
+      },
+    );
+
+    it("responde un error genérico sin detalles para cualquier otra falla", async () => {
+      const { handlers } = setup({ preview: vi.fn(async () => Promise.reject(new Error("/ruta/secreta"))) });
+
+      const response = await handlers.preview(post({ xml: "<xml />" }));
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "El servidor no pudo procesar la factura.", problems: [] });
     });
   });
 });

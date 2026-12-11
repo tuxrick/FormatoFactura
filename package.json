@@ -12,10 +12,12 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
-    "document:render": "tsx scripts/render-invoice.mts"
+    "document:render": "tsx scripts/render-invoice.mts",
+    "catalog:upload": "tsx --env-file-if-exists=.env.local scripts/upload-catalog.mts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
+    "@vercel/blob": "^2.9.0",
     "fast-xml-parser": "^5.12.1",
     "next": "16.5.0",
     "qrcode": "^1.5.4",

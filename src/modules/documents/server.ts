@@ -6,11 +6,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { readInvoiceFromXml } from "@/modules/extraction/server";
 import {
-  catalogDirectory,
+  catalogFolder,
+  catalogSource,
   formatInvoice,
+  InvalidCatalogError,
   parseEstimateDraft,
   parseEstimateRequest,
   previewInvoice,
+  type CatalogSource,
   type EstimateDraft,
   type EstimateRequest,
 } from "@/modules/formats/server";
@@ -24,6 +27,7 @@ import {
 } from "./application/create-invoice-document";
 import { ReactPdfRenderer } from "./infrastructure/react-pdf-renderer";
 import { runRenderInvoiceCommand } from "./presentation/cli/render-invoice-command";
+import { CATALOG_UNAVAILABLE } from "./presentation/failure-messages";
 import { createDocumentHandlers } from "./presentation/http/document-handlers";
 
 export type {
@@ -38,13 +42,13 @@ export { describeMissingData, MISSING_FIELD_LABELS } from "./presentation/missin
 const renderer = new ReactPdfRenderer();
 
 /**
- * Generates the formatted PDF of a CFDI. `catalog` is the catalog folder;
- * by default `CATALOG_DIR` or `.catalog`.
+ * Generates the formatted PDF of a CFDI. `catalog` says where the company
+ * catalog lives; by default `CATALOG_DIR`, the Blob store or `.catalog`.
  */
 export function createInvoiceDocument(
   xml: string,
   request: EstimateRequest,
-  catalog: string = catalogDirectory(),
+  catalog: CatalogSource = catalogSource(),
 ): Promise<CreateInvoiceDocumentResult> {
   return createWith(xml, request, { ...formattingWith(catalog), renderer });
 }
@@ -56,7 +60,7 @@ export function createInvoiceDocument(
 export function inspectInvoiceDocument(
   xml: string,
   request: EstimateRequest,
-  catalog: string = catalogDirectory(),
+  catalog: CatalogSource = catalogSource(),
 ): Promise<InspectInvoiceDocumentResult> {
   return inspectWith(xml, request, formattingWith(catalog));
 }
@@ -68,12 +72,12 @@ export function inspectInvoiceDocument(
 export function previewInvoiceDocument(
   xml: string,
   draft: EstimateDraft,
-  catalog: string = catalogDirectory(),
+  catalog: CatalogSource = catalogSource(),
 ): Promise<PreviewInvoiceDocumentResult> {
   return previewWith(xml, draft, formattingWith(catalog));
 }
 
-function formattingWith(catalog: string) {
+function formattingWith(catalog: CatalogSource) {
   return {
     reader: { read: readInvoiceFromXml },
     formatter: {
@@ -89,6 +93,8 @@ export const documentHandlers = createDocumentHandlers({
   parseRequest: parseEstimateRequest,
   preview: (xml, draft) => previewInvoiceDocument(xml, draft),
   create: (xml, request) => createInvoiceDocument(xml, request),
+  describeSetupError: (error) => (error instanceof InvalidCatalogError ? CATALOG_UNAVAILABLE : null),
+  reportError: (error) => console.error(error),
 });
 
 /** Runs the `document:render` command line with the real file system. */
@@ -100,8 +106,10 @@ export function renderInvoiceFromCommandLine(args: string[]): Promise<number> {
       await writeFile(file, content);
     },
     parseRequest: parseEstimateRequest,
-    createDocument: createInvoiceDocument,
-    inspectDocument: inspectInvoiceDocument,
+    createDocument: (xml, request, folder) =>
+      createInvoiceDocument(xml, request, folder ? catalogFolder(folder) : undefined),
+    inspectDocument: (xml, request, folder) =>
+      inspectInvoiceDocument(xml, request, folder ? catalogFolder(folder) : undefined),
     log: (line) => console.log(line),
     error: (line) => console.error(line),
   });

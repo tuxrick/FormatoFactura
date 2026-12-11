@@ -13,7 +13,7 @@ export const USAGE = [
   "",
   "  --xml       XML del CFDI timbrado.",
   "  --request   Solicitud de la estimación (contrato, número, periodo...).",
-  "  --catalog   Carpeta del catálogo de empresas y dependencias (por omisión CATALOG_DIR o .catalog).",
+  "  --catalog   Carpeta del catálogo de empresas y dependencias (por omisión CATALOG_DIR, Vercel Blob o .catalog).",
   "  --out       Carpeta donde se guarda el PDF (por omisión .output).",
   "  --check     Solo revisa la factura y dice qué datos faltan, sin generar el PDF.",
 ].join("\n");

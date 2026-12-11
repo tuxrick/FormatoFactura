@@ -24,7 +24,7 @@ export const SAMPLE_COMPANY: Company = {
     layout: "band",
     primaryColor: "#1f2937",
     accentColors: ["#2563eb", "#9ca3af"],
-    logoPath: null,
+    logo: null,
   },
 };
 
