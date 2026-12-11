@@ -14,10 +14,21 @@ interface EstimateFieldsProps {
 
 const INPUT = "h-8 w-full rounded-control border border-control bg-surface px-2";
 
-function Field({ label, note, children }: { label: string; note?: string | null; children: ReactNode }) {
+interface FieldProps {
+  label: string;
+  note?: string | null;
+  /** Can be left blank: the invoice is generated without it. */
+  optional?: boolean;
+  children: ReactNode;
+}
+
+function Field({ label, note, optional = false, children }: FieldProps) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[12px] font-medium text-muted">{label}</span>
+      <span className="text-[12px] font-medium text-muted">
+        {label}
+        {optional && <span className="font-normal"> {REVIEW_MESSAGES.optional}</span>}
+      </span>
       {children}
       {note && <span className="text-[12px] text-muted">{note}</span>}
     </label>
@@ -72,7 +83,7 @@ export function EstimateFields({
           className={INPUT}
         />
       </Field>
-      <Field label={sanctionLabel ?? REVIEW_MESSAGES.sanction}>
+      <Field label={sanctionLabel ?? REVIEW_MESSAGES.sanction} optional>
         <input
           type="text"
           inputMode="decimal"
@@ -86,6 +97,7 @@ export function EstimateFields({
       <div className="sm:col-span-2 lg:col-span-4">
         <Field
           label={REVIEW_MESSAGES.billedFront}
+          optional
           note={fronts.length > 1 ? REVIEW_MESSAGES.frontOptions(fronts.length) : detectedNote(form.billedFront, fronts[0])}
         >
           <input

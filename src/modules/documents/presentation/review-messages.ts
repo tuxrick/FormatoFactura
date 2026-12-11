@@ -50,6 +50,7 @@ export const REVIEW_MESSAGES = {
   frontOptions: (count: number) =>
     `El CFDI menciona ${count} lugares de la obra; escribe o elige el que se factura.`,
   sanction: "Sanción",
+  optional: "(opcional)",
   previewSection: "Antes y después",
   columns: { field: "Dato", before: "Antes (CFDI)", after: "Después (factura)", state: "Estado" },
   empty: "—",

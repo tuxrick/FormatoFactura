@@ -124,7 +124,7 @@ describe("InvoiceReviewScreen", () => {
 
     await user.type(await screen.findByLabelText(/Número de estimación/), "2");
     await user.type(screen.getByLabelText(/Frente facturado/), "FRENTE 02");
-    await user.type(screen.getByLabelText("PENA CONVENCIONAL"), "100.50");
+    await user.type(screen.getByLabelText(/PENA CONVENCIONAL/), "100.50");
     await user.type(screen.getByLabelText("AÑO"), "2026");
     await user.tab();
     const from = screen.getByLabelText("Periodo desde");
@@ -141,6 +141,16 @@ describe("InvoiceReviewScreen", () => {
         supplements: {},
       }),
     );
+  });
+
+  it("marca como opcionales solo la sanción y el frente facturado", async () => {
+    const { user } = setup();
+    await chooseXml(user);
+
+    await screen.findByLabelText(/Número de estimación/);
+    expect(screen.getByLabelText("Sanción (opcional)")).toBeDefined();
+    expect(screen.getByLabelText("Frente facturado (opcional)")).toBeDefined();
+    expect(screen.getAllByText("(opcional)")).toHaveLength(2);
   });
 
   it("deja capturar en la tabla lo que falta", async () => {
