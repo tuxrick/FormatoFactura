@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. The chrome carries no colour: ink, greys and one blue-grey
- * ground. The single hue (--color-signal) is reserved for upload progress and
- * the drop target while a file is being dragged over it.
+ * Design tokens, after the Grupo PDC identity: black on a light grey, no hue
+ * in the chrome, and nearly square corners like the hexagons of its mark.
+ * The single hue (--color-signal) is reserved for focus on the drop target.
  */
 @theme {
-  --color-ground: #f2f4f7;
+  --color-ground: #f6f6f6;
   --color-surface: #ffffff;
   --color-raised: #eeeeee;
   --color-border: #e6e6e6;
@@ -14,20 +14,21 @@
   --color-control: #d4d4d4;
   --color-ink: #0a0a0a;
   --color-muted: #5f6368;
-  --color-primary: #141414;
+  --color-primary: #000000;
   --color-signal: #1d5fbf;
   --color-positive-bg: #dcfae5;
   --color-positive-ink: #04250e;
   --color-negative-bg: #ffedea;
   --color-negative-ink: #831c1e;
 
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --radius-chip: 2px;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-geist-sans), system-ui, sans-serif;
 }
 
 body {
@@ -36,6 +37,11 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-size: 14px;
   line-height: 20px;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 :focus-visible {

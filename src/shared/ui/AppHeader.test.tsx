@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { AppHeader } from "./AppHeader";
 
 describe("AppHeader", () => {
-  it("muestra el nombre del producto en el encabezado de la página", () => {
+  it("muestra la marca de Grupo PDC y el nombre del producto", () => {
     render(<AppHeader />);
 
-    expect(screen.getByRole("banner").textContent).toBe("FormatoFactura");
+    const banner = screen.getByRole("banner");
+    expect(banner.textContent).toBe("GRUPO PDCFormato de facturas");
+    expect(banner.querySelector("svg path")).not.toBeNull();
   });
 });
