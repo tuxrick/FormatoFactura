@@ -259,7 +259,7 @@ function signatures({ company, agency, contract, data }: Context): SignatureBloc
     heading: agency.contractorHeading,
     // Without a name the signature line stays, empty, ready to be signed.
     name: data["issuer.representative"] ?? "",
-    lines: [company.legalRepresentative?.title ?? "REPRESENTANTE LEGAL", company.legalName],
+    lines: [data["issuer.representativeTitle"] ?? "", company.legalName].filter((line) => line !== ""),
   };
   return [contractor, ...(contract.signatures ?? agency.signatures)];
 }

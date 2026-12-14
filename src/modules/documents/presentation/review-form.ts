@@ -104,8 +104,15 @@ export function unlistedFromDetected(detected: DescriptionHints): UnlistedContra
  */
 export function alignWithPreview(form: ReviewForm, data: InvoicePreviewData): ReviewForm {
   const columns = data.agency.budgetKeyColumns.length;
+  // What the catalog suggests starts in the field, so it can be edited; what was typed wins.
+  const suggested = Object.fromEntries(
+    data.preview.rows
+      .filter((row) => row.field !== null && row.suggestion !== null && form.supplements[row.field] === undefined)
+      .map((row) => [row.field, row.suggestion]),
+  );
   return {
     ...form,
+    supplements: { ...suggested, ...form.supplements },
     contractId: data.contractId,
     unlisted: data.unlistedContract === null ? null : (form.unlisted ?? unlistedForm(data.unlistedContract)),
     budgetKey: Array.from({ length: columns }, (_, index) => form.budgetKey[index] ?? ""),

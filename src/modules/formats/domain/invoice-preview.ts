@@ -1,6 +1,6 @@
 import { formatCents } from "@/shared/lib/money";
 import { composeFormattedInvoice, type AmountLine, type FormattingInput } from "./formatted-invoice";
-import { completeData, type CompletableField } from "./missing-data";
+import { completeData, isSuggested, type CompletableField } from "./missing-data";
 
 /** Rows of the preview; a completable row is named after its field. */
 export type PreviewRowId =
@@ -26,8 +26,10 @@ export interface PreviewRow {
   before: string[];
   after: string[];
   state: PreviewRowState;
-  /** Set when the catalog lacks the data, so it can be typed in. */
+  /** Set when the data can be typed in: the catalog lacks it, or only suggests it. */
   field: CompletableField | null;
+  /** What the catalog suggests for an editable row, to start from it. */
+  suggestion: string | null;
 }
 
 export interface InvoicePreview {
@@ -44,7 +46,7 @@ function amountLines(lines: AmountLine[]): string[] {
 export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
   const { invoice, request, company, agency, contract } = input;
   const document = composeFormattedInvoice(input);
-  const { values, sources } = completeData(company, agency, contract, request.supplements);
+  const { values, sources, catalog } = completeData(company, agency, contract, request.supplements);
 
   const row = (id: PreviewRowId, before: string[], after: string[]): PreviewRow => ({
     id,
@@ -52,6 +54,7 @@ export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
     after,
     state: "ok",
     field: null,
+    suggestion: null,
   });
 
   const completable = (field: CompletableField, before: string[]): PreviewRow => {
@@ -62,7 +65,8 @@ export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
       before,
       after: value === null ? [] : [value],
       state: source === "catalog" ? "ok" : source === "supplement" ? "captured" : "missing",
-      field: source === "catalog" ? null : field,
+      field: source === "catalog" && !isSuggested(field) ? null : field,
+      suggestion: isSuggested(field) ? catalog[field] : null,
     };
   };
 
@@ -94,6 +98,7 @@ export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
         ]
       : []),
     completable("issuer.representative", []),
+    completable("issuer.representativeTitle", []),
     row("total", [formatCents(invoice.total)], [`${formatCents(invoice.total)} (${document.amountInWords})`]),
   ];
 

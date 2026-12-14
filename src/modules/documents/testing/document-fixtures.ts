@@ -88,10 +88,10 @@ export const SAMPLE_PREVIEW: InvoicePreviewData = {
   agency: { id: "ejemplo-obras", name: "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS", budgetKeyColumns: [], sanctionLabel: null },
   preview: {
     rows: [
-      { id: "document-type", before: ["I - Ingreso"], after: ["FACTURA"], state: "ok", field: null },
-      { id: "recipient", before: ["GOBIERNO DE EJEMPLO"], after: ["GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS"], state: "ok", field: null },
-      { id: "issuer.bank", before: [], after: ["BANCO CAPTURADO"], state: "captured", field: "issuer.bank" },
-      { id: "issuer.clabe", before: [], after: [], state: "missing", field: "issuer.clabe" },
+      { id: "document-type", before: ["I - Ingreso"], after: ["FACTURA"], state: "ok", field: null, suggestion: null },
+      { id: "recipient", before: ["GOBIERNO DE EJEMPLO"], after: ["GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS"], state: "ok", field: null, suggestion: null },
+      { id: "issuer.bank", before: [], after: ["BANCO CAPTURADO"], state: "captured", field: "issuer.bank", suggestion: null },
+      { id: "issuer.clabe", before: [], after: [], state: "missing", field: "issuer.clabe", suggestion: null },
     ],
     missing: ["issuer.clabe"],
     warnings: [],

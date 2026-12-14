@@ -6,6 +6,7 @@ export const MISSING_FIELD_LABELS: Record<CompletableField, string> = {
   "issuer.bank": "Banco de la empresa",
   "issuer.clabe": "CLABE interbancaria (18 dígitos)",
   "issuer.representative": "Nombre del representante legal que firma",
+  "issuer.representativeTitle": "Cargo del representante legal",
   "recipient.address": "Domicilio del cliente o dependencia",
   "contract.number": "Número de contrato",
 };

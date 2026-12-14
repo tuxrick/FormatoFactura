@@ -13,6 +13,7 @@ export const PREVIEW_ROW_LABELS: Record<PreviewRowId, string> = {
   "issuer.bank": "Banco",
   "issuer.clabe": "CLABE interbancaria",
   "issuer.representative": "Representante legal",
+  "issuer.representativeTitle": "Cargo del representante",
   "recipient.address": "Domicilio del cliente",
   "contract.number": "Número de contrato",
 };

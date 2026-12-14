@@ -92,6 +92,24 @@ describe("alignWithPreview", () => {
     expect(empty.budgetKey).toEqual(["", "", ""]);
   });
 
+  it("prellena el representante que sugiere el catálogo, sin pisar lo escrito", () => {
+    const suggested = {
+      id: "issuer.representative" as const,
+      before: [],
+      after: ["C. PERSONA DE EJEMPLO"],
+      state: "ok" as const,
+      field: "issuer.representative" as const,
+      suggestion: "C. PERSONA DE EJEMPLO",
+    };
+    const data = { ...SAMPLE_PREVIEW, preview: { ...SAMPLE_PREVIEW.preview, rows: [suggested] } };
+
+    expect(alignWithPreview(EMPTY_REVIEW_FORM, data).supplements).toEqual({
+      "issuer.representative": "C. PERSONA DE EJEMPLO",
+    });
+    const typed = { ...EMPTY_REVIEW_FORM, supplements: { "issuer.representative": "" } };
+    expect(alignWithPreview(typed, data).supplements).toEqual({ "issuer.representative": "" });
+  });
+
   it("llena el contrato fuera del catálogo que propuso el servidor, sin pisar lo escrito", () => {
     const data = {
       ...SAMPLE_PREVIEW,

@@ -40,6 +40,7 @@ describe("composeInvoicePreview", () => {
       "issuer.bank",
       "issuer.clabe",
       "issuer.representative",
+      "issuer.representativeTitle",
       "total",
     ]);
     expect(rowOf(preview, "document-type")).toEqual({
@@ -48,6 +49,7 @@ describe("composeInvoicePreview", () => {
       after: ["FACTURA"],
       state: "ok",
       field: null,
+      suggestion: null,
     });
     expect(rowOf(preview, "recipient")).toMatchObject({
       before: ["GOBIERNO DE EJEMPLO"],
@@ -82,10 +84,42 @@ describe("composeInvoicePreview", () => {
       after: ["BANCO CAPTURADO"],
       state: "captured",
       field: "issuer.bank",
+      suggestion: null,
     });
     expect(rowOf(preview, "contract.number")).toMatchObject({ after: [], state: "missing", field: "contract.number" });
     expect(rowOf(preview, "issuer.clabe")).toMatchObject({ state: "missing", field: "issuer.clabe" });
     expect(preview.missing).toEqual(["issuer.clabe", "contract.number"]);
+  });
+
+  it("deja editar al representante y su cargo, sugiriendo lo que dice el catálogo", () => {
+    const { legalRepresentative } = SAMPLE_COMPANY;
+    const preview = composeInvoicePreview(INPUT);
+
+    expect(rowOf(preview, "issuer.representative")).toMatchObject({
+      after: [legalRepresentative?.name],
+      state: "ok",
+      field: "issuer.representative",
+      suggestion: legalRepresentative?.name,
+    });
+    expect(rowOf(preview, "issuer.representativeTitle")).toMatchObject({
+      after: [legalRepresentative?.title],
+      state: "ok",
+      field: "issuer.representativeTitle",
+      suggestion: legalRepresentative?.title,
+    });
+  });
+
+  it("imprime el representante capturado en lugar del que sugiere el catálogo", () => {
+    const preview = composeInvoicePreview({
+      ...INPUT,
+      request: {
+        ...SAMPLE_REQUEST,
+        supplements: { "issuer.representative": "C. OTRA PERSONA", "issuer.representativeTitle": "ADMINISTRADOR ÚNICO" },
+      },
+    });
+
+    expect(rowOf(preview, "issuer.representative")).toMatchObject({ after: ["C. OTRA PERSONA"], state: "captured" });
+    expect(rowOf(preview, "issuer.representativeTitle")).toMatchObject({ after: ["ADMINISTRADOR ÚNICO"], state: "captured" });
   });
 
   it("muestra la clave presupuestal cuando la dependencia la pide", () => {

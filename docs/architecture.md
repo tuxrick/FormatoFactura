@@ -339,6 +339,13 @@ México), cada una puede tener una `label` con la que se elige en la página
 y que nunca se imprime. En el catálogo, la obra y el periodo de un contrato
 son opcionales: hay dependencias que no los imprimen.
 
+**Representante que firma.** El nombre del representante legal y su cargo
+(`issuer.representative`, `issuer.representativeTitle`) no vienen en el CFDI
+y pueden cambiar de una factura a otra, así que lo del catálogo es solo una
+sugerencia: la página los muestra prellenados y editables, y lo capturado
+manda sobre el catálogo. Si el catálogo no trae cargo, se sugiere
+"REPRESENTANTE LEGAL".
+
 **Datos que faltan.** El domicilio de la empresa, su banco y CLABE, su
 representante legal, el domicilio de la dependencia y el número de contrato
 pueden no estar en el catálogo (`null`). Cada uno tiene una clave
