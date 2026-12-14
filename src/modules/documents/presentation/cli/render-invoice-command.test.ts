@@ -9,6 +9,7 @@ import { runRenderInvoiceCommand, USAGE, type RenderInvoiceCommandDependencies }
 
 const REQUEST: EstimateRequest = {
   contractId: "C-1",
+  unlistedContract: null,
   estimate: null,
   billedFront: null,
   sanctionAmount: 0,

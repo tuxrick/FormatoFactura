@@ -14,6 +14,7 @@ import { InvoiceReviewScreen } from "./InvoiceReviewScreen";
 const XML = "<cfdi:Comprobante/>";
 const EMPTY_PAYLOAD: RequestPayload = {
   contractId: null,
+  unlistedContract: null,
   estimate: null,
   billedFront: null,
   sanctionAmount: "0",
@@ -78,6 +79,7 @@ describe("InvoiceReviewScreen", () => {
     expect([...contract.options].map((option) => option.textContent)).toEqual([
       "EJ-OBRA-001-2026 — GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS",
       "Sin número — GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS",
+      "Otro contrato (no está en el catálogo)",
     ]);
     expect(screen.getByText("REHABILITACIÓN DE BANQUETAS.")).toBeDefined();
 
@@ -115,6 +117,97 @@ describe("InvoiceReviewScreen", () => {
     expect(lastPayload(service).contractId).toBe("ej-bacheo");
   });
 
+  describe("con un contrato que no está en el catálogo", () => {
+    const UNLISTED = {
+      number: "EJ-OBRA-051-2026",
+      agencyId: null,
+      worksDescription: "PASO PEATONAL DE EJEMPLO",
+      period: { from: "2026-08-26", to: "2026-10-09" },
+      contractedAmount: null,
+    };
+    const DETECTED = {
+      ...SAMPLE_PREVIEW.detected,
+      contractNumber: UNLISTED.number,
+      worksDescription: UNLISTED.worksDescription,
+      contractPeriod: UNLISTED.period,
+    };
+
+    /** The server answers with the unlisted contract the request describes, as it would. */
+    function unlistedPreview(xml: string, payload: RequestPayload): Promise<PreviewResponse> {
+      const described = payload.unlistedContract;
+      if (payload.contractId !== null && described === null) return Promise.resolve(withData({ detected: DETECTED }));
+      const draft = described
+        ? { ...described, contractedAmount: described.contractedAmount ? 125050 : null }
+        : UNLISTED;
+      return Promise.resolve(
+        withData({
+          contractId: null,
+          unlistedContract: draft,
+          agency: { ...SAMPLE_PREVIEW.agency, id: draft.agencyId },
+          blockers: draft.agencyId ? [] : ["missing-agency"],
+          detected: DETECTED,
+        }),
+      );
+    }
+
+    it("muestra lo tomado del CFDI, pide la dependencia y no deja generar sin ella", async () => {
+      const { service, user } = setup({ preview: unlistedPreview });
+      await chooseXml(user);
+
+      expect(((await screen.findByLabelText("Contrato")) as HTMLSelectElement).value).toBe("__unlisted__");
+      expect(screen.getByText(/Este contrato no está en el catálogo/)).toBeDefined();
+      expect((screen.getByLabelText(/^Número de contrato/) as HTMLInputElement).value).toBe(UNLISTED.number);
+      expect((screen.getByLabelText(/^Obra/) as HTMLTextAreaElement).value).toBe(UNLISTED.worksDescription);
+      expect((screen.getByLabelText(/^Periodo del contrato desde/) as HTMLInputElement).value).toBe("2026-08-26");
+      expect(screen.getByText("Elige la dependencia del contrato.")).toBeDefined();
+      expect((screen.getByRole("button", { name: "Generar PDF" }) as HTMLButtonElement).disabled).toBe(true);
+
+      await user.selectOptions(screen.getByLabelText("Dependencia"), "ejemplo-obras");
+      await user.type(screen.getByLabelText(/Importe contratado/), "1250.50");
+      await user.tab();
+
+      await waitFor(() =>
+        expect(lastPayload(service)).toMatchObject({
+          contractId: null,
+          unlistedContract: { ...UNLISTED, agencyId: "ejemplo-obras", contractedAmount: "1250.50" },
+        }),
+      );
+      expect((screen.getByRole("button", { name: "Generar PDF" }) as HTMLButtonElement).disabled).toBe(false);
+      await user.click(screen.getByRole("button", { name: "Generar PDF" }));
+      expect(service.generate.mock.calls[0][1]).toMatchObject({
+        contractId: null,
+        unlistedContract: { number: UNLISTED.number, agencyId: "ejemplo-obras" },
+      });
+    });
+
+    it("avisa cuando la dependencia del cliente no está en el catálogo", async () => {
+      const { user } = setup({
+        preview: async (xml, payload) => {
+          const response = await unlistedPreview(xml, payload);
+          return response.ok ? { ...response, data: { ...response.data, agencies: [] } } : response;
+        },
+      });
+      await chooseXml(user);
+
+      expect(await screen.findByText(/El catálogo no tiene dependencias de este cliente/)).toBeDefined();
+      expect(screen.queryByLabelText("Dependencia")).toBeNull();
+    });
+
+    it("pasa de un contrato del catálogo a otro contrato con lo que dice el CFDI, y vuelve", async () => {
+      const { service, user } = setup({ preview: async () => withData({ detected: DETECTED }) });
+      await chooseXml(user);
+
+      await user.selectOptions(await screen.findByLabelText("Contrato"), "__unlisted__");
+      expect(lastPayload(service)).toMatchObject({
+        contractId: null,
+        unlistedContract: { number: UNLISTED.number, worksDescription: UNLISTED.worksDescription, agencyId: null },
+      });
+
+      await user.selectOptions(screen.getByLabelText("Contrato"), "ej-bacheo");
+      expect(lastPayload(service)).toMatchObject({ contractId: "ej-bacheo", unlistedContract: null });
+    });
+  });
+
   it("actualiza la vista previa con los datos de la estimación", async () => {
     const { service, user } = setup({
       preview: async () =>
@@ -134,6 +227,7 @@ describe("InvoiceReviewScreen", () => {
     await waitFor(() =>
       expect(lastPayload(service)).toEqual({
         contractId: "EJ-OBRA-001-2026",
+        unlistedContract: null,
         estimate: { number: 2, period: { from: "2026-11-16", to: "2026-11-30" } },
         billedFront: "FRENTE 02",
         sanctionAmount: "100.50",
@@ -282,6 +376,7 @@ describe("InvoiceReviewScreen", () => {
       estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
       contractPeriod: null,
       contractNumber: null,
+      worksDescription: null,
       workFronts: ["10-001 COLONIA UNO", "10-002 COLONIA DOS"],
     };
 

@@ -7,6 +7,7 @@ import { createDocumentHandlers, type DocumentHandlerDependencies } from "./docu
 
 const REQUEST: EstimateRequest = {
   contractId: "C-1",
+  unlistedContract: null,
   estimate: null,
   billedFront: null,
   sanctionAmount: 0,

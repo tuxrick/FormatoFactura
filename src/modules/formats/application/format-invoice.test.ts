@@ -52,6 +52,54 @@ describe("formatInvoice", () => {
     expect(result).toEqual({ ok: false, reason: "unknown-contract" });
   });
 
+  describe("con un contrato que no está en el catálogo", () => {
+    const UNLISTED = {
+      number: "EJ-OBRA-051-2026",
+      agencyId: SAMPLE_AGENCY.id,
+      worksDescription: "PASO PEATONAL DE EJEMPLO",
+      period: { from: "2026-08-26", to: "2026-10-09" },
+      contractedAmount: null,
+    };
+    const UNLISTED_INPUT = { ...INPUT, request: { ...SAMPLE_REQUEST, contractId: null, unlistedContract: UNLISTED } };
+
+    it("lo factura como de la empresa emisora, con las reglas de la dependencia elegida", async () => {
+      const result = await formatInvoice(UNLISTED_INPUT, catalogWith({ contracts: [] }));
+
+      expect(result).toEqual({
+        ok: true,
+        document: composeFormattedInvoice({
+          ...UNLISTED_INPUT,
+          company: SAMPLE_COMPANY,
+          agency: SAMPLE_AGENCY,
+          contract: {
+            id: UNLISTED.number,
+            number: UNLISTED.number,
+            companyRfc: SAMPLE_COMPANY.rfc,
+            agencyId: SAMPLE_AGENCY.id,
+            worksDescription: UNLISTED.worksDescription,
+            period: UNLISTED.period,
+            contractedAmount: null,
+            signatures: null,
+          },
+        }),
+      });
+    });
+
+    it("rechaza una dependencia que no está en el catálogo o que no es el receptor del CFDI", async () => {
+      const unknown = { ...UNLISTED_INPUT, request: { ...UNLISTED_INPUT.request, unlistedContract: { ...UNLISTED, agencyId: "x" } } };
+      const other = catalogWith({ agencies: [{ ...SAMPLE_AGENCY, rfc: "OTR010101AAA" }] });
+
+      expect(await formatInvoice(unknown, catalogWith({}))).toEqual({ ok: false, reason: "unknown-agency" });
+      expect(await formatInvoice(UNLISTED_INPUT, other)).toEqual({ ok: false, reason: "contract-of-another-recipient" });
+    });
+
+    it("rechaza una solicitud sin contrato", async () => {
+      const result = await formatInvoice({ ...INPUT, request: { ...SAMPLE_REQUEST, contractId: null } }, catalogWith({}));
+
+      expect(result).toEqual({ ok: false, reason: "unknown-contract" });
+    });
+  });
+
   it("rechaza una factura de una empresa que no está en el catálogo", async () => {
     const result = await formatInvoice(INPUT, catalogWith({ companies: [] }));
     expect(result).toEqual({ ok: false, reason: "unknown-company" });

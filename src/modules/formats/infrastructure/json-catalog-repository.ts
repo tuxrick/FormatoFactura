@@ -101,6 +101,10 @@ export class JsonCatalogRepository implements CatalogRepository {
     return (await loadCatalogFile(this.files)).agencies.find((agency) => agency.id === id) ?? null;
   }
 
+  async listAgencies(rfc: string): Promise<Agency[]> {
+    return (await loadCatalogFile(this.files)).agencies.filter((agency) => agency.rfc === rfc);
+  }
+
   async findContract(id: string): Promise<Contract | null> {
     return (await loadCatalogFile(this.files)).contracts.find((contract) => contract.id === id) ?? null;
   }

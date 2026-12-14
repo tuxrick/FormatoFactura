@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import type { DescriptionHints } from "@/modules/extraction";
 import type { ReviewForm } from "../review-form";
 import { REVIEW_MESSAGES } from "../review-messages";
+import { detectedNote, Field, INPUT } from "./Field";
 
 interface EstimateFieldsProps {
   form: ReviewForm;
@@ -10,34 +10,6 @@ interface EstimateFieldsProps {
   detected: DescriptionHints;
   onChange: (patch: Partial<ReviewForm>, options?: { refresh?: boolean }) => void;
   onCommit: () => void;
-}
-
-const INPUT = "h-8 w-full rounded-control border border-control bg-surface px-2";
-
-interface FieldProps {
-  label: string;
-  note?: string | null;
-  /** Can be left blank: the invoice is generated without it. */
-  optional?: boolean;
-  children: ReactNode;
-}
-
-function Field({ label, note, optional = false, children }: FieldProps) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[12px] font-medium text-muted">
-        {label}
-        {optional && <span className="font-normal"> {REVIEW_MESSAGES.optional}</span>}
-      </span>
-      {children}
-      {note && <span className="text-[12px] text-muted">{note}</span>}
-    </label>
-  );
-}
-
-/** Says so when the value shown is the one read from the CFDI. */
-function detectedNote(value: string, detected: string | null | undefined): string | null {
-  return value !== "" && value === detected ? REVIEW_MESSAGES.detected : null;
 }
 
 /** What the CFDI does not say: which estimate this is, its period, front and deductions. */

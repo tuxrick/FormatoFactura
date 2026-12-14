@@ -1,10 +1,22 @@
 import type { DescriptionHints } from "@/modules/extraction";
-import type { InvoicePreviewData, Supplements } from "@/modules/formats";
-import type { RequestPayload } from "../application/ports/document-service";
+import type { InvoicePreviewData, Supplements, UnlistedContractDraft } from "@/modules/formats";
+import type { RequestPayload, UnlistedContractPayload } from "../application/ports/document-service";
+
+/** A contract outside the catalog, as typed. */
+export interface UnlistedContractForm {
+  number: string;
+  agencyId: string;
+  worksDescription: string;
+  periodFrom: string;
+  periodTo: string;
+  contractedAmount: string;
+}
 
 /** What the person types on the review screen, as typed. */
 export interface ReviewForm {
   contractId: string | null;
+  /** Set while the invoice bills a contract that is not in the catalog. */
+  unlisted: UnlistedContractForm | null;
   estimateNumber: string;
   periodFrom: string;
   periodTo: string;
@@ -16,6 +28,7 @@ export interface ReviewForm {
 
 export const EMPTY_REVIEW_FORM: ReviewForm = {
   contractId: null,
+  unlisted: null,
   estimateNumber: "",
   periodFrom: "",
   periodTo: "",
@@ -32,12 +45,28 @@ function supplementsOf(form: ReviewForm): Supplements {
   return Object.fromEntries(entries);
 }
 
+function rangeOf(from: string, to: string): { from: string; to: string } | null {
+  return from && to ? { from, to } : null;
+}
+
+function unlistedPayload(form: UnlistedContractForm): UnlistedContractPayload {
+  const blankAsNull = (value: string) => value.trim() || null;
+  return {
+    number: blankAsNull(form.number),
+    agencyId: blankAsNull(form.agencyId),
+    worksDescription: blankAsNull(form.worksDescription),
+    period: rangeOf(form.periodFrom, form.periodTo),
+    contractedAmount: blankAsNull(form.contractedAmount),
+  };
+}
+
 /** Turns the typed form into the request the server checks. Blank means "not given". */
 export function toRequestPayload(form: ReviewForm): RequestPayload {
   const estimateNumber = form.estimateNumber.trim();
-  const period = form.periodFrom && form.periodTo ? { from: form.periodFrom, to: form.periodTo } : null;
+  const period = rangeOf(form.periodFrom, form.periodTo);
   return {
-    contractId: form.contractId,
+    contractId: form.unlisted ? null : form.contractId,
+    unlistedContract: form.unlisted ? unlistedPayload(form.unlisted) : null,
     estimate: estimateNumber === "" ? null : { number: Number(estimateNumber), period },
     billedFront: form.billedFront.trim() || null,
     sanctionAmount: form.sanctionAmount.trim() || "0",
@@ -46,12 +75,39 @@ export function toRequestPayload(form: ReviewForm): RequestPayload {
   };
 }
 
-/** Keeps the form in step with what the server resolved: contract and budget key columns. */
+/** An unlisted contract as the form shows it; the amount as decimal text. */
+export function unlistedForm(draft: UnlistedContractDraft): UnlistedContractForm {
+  return {
+    number: draft.number ?? "",
+    agencyId: draft.agencyId ?? "",
+    worksDescription: draft.worksDescription ?? "",
+    periodFrom: draft.period?.from ?? "",
+    periodTo: draft.period?.to ?? "",
+    contractedAmount: draft.contractedAmount === null ? "" : (draft.contractedAmount / 100).toFixed(2),
+  };
+}
+
+/** A contract outside the catalog as the CFDI's description has it; the agency is left to choose. */
+export function unlistedFromDetected(detected: DescriptionHints): UnlistedContractForm {
+  return unlistedForm({
+    number: detected.contractNumber,
+    agencyId: null,
+    worksDescription: detected.worksDescription,
+    period: detected.contractPeriod,
+    contractedAmount: null,
+  });
+}
+
+/**
+ * Keeps the form in step with what the server resolved: the contract, a
+ * contract outside the catalog (what was typed wins) and the budget key columns.
+ */
 export function alignWithPreview(form: ReviewForm, data: InvoicePreviewData): ReviewForm {
   const columns = data.agency.budgetKeyColumns.length;
   return {
     ...form,
     contractId: data.contractId,
+    unlisted: data.unlistedContract === null ? null : (form.unlisted ?? unlistedForm(data.unlistedContract)),
     budgetKey: Array.from({ length: columns }, (_, index) => form.budgetKey[index] ?? ""),
   };
 }

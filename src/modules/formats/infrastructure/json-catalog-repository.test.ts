@@ -42,6 +42,11 @@ describe("JsonCatalogRepository", () => {
       expect(await repository.listContracts("XXX")).toEqual([]);
     });
 
+    it("lista las dependencias que facturan con un RFC", async () => {
+      expect(await repository.listAgencies("GEJ020202BBB")).toEqual([SAMPLE_AGENCY]);
+      expect(await repository.listAgencies("XXX")).toEqual([]);
+    });
+
     it("devuelve null para lo que no existe", async () => {
       expect(await repository.findCompany("XXX")).toBeNull();
       expect(await repository.findAgency("xxx")).toBeNull();
@@ -147,6 +152,7 @@ describe("JsonCatalogRepository", () => {
           worksDescription: "OBRA",
           period: { from: "2026-01-01", to: "2026-01-31" },
         },
+        { id: "C-2", companyRfc: "R", agencyId: "a" },
       ],
     });
     const repository = new JsonCatalogRepository(new DirectoryCatalogFiles(directory));
@@ -158,12 +164,14 @@ describe("JsonCatalogRepository", () => {
       design: { accentColors: [], logo: null },
     });
     expect(await repository.findAgency("a")).toMatchObject({
+      label: null,
       address: null,
       contractorHeading: null,
       signatures: [],
       sanctionLabel: null,
       budgetKeyColumns: [],
     });
+    expect(await repository.findContract("C-2")).toMatchObject({ worksDescription: "", period: null });
     expect(await repository.findContract("C-1")).toMatchObject({
       number: null,
       contractedAmount: null,

@@ -172,6 +172,7 @@ function toInvoice(voucher: XmlNode): Invoice {
     },
     concepts: readConcepts(voucher),
     subtotal: amount(voucher, "SubTotal"),
+    discount: optionalText(voucher, "Descuento") === null ? 0 : amount(voucher, "Descuento"),
     transferredTaxes: readTransferredTaxes(voucher),
     localWithholdings: readLocalWithholdings(complements),
     total: amount(voucher, "Total"),

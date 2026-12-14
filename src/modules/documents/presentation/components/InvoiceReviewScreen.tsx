@@ -7,6 +7,7 @@ import {
   missingLabels,
   REVIEW_MESSAGES,
 } from "../review-messages";
+import { unlistedFromDetected } from "../review-form";
 import { useInvoiceReview, type InvoiceReviewState, type SaveFile } from "../use-invoice-review";
 import { ContractPicker } from "./ContractPicker";
 import { EstimateFields } from "./EstimateFields";
@@ -58,7 +59,22 @@ function ReviewPanel({ state, update, refresh, generate, reset }: { state: Revie
       </Card>
 
       <Card>
-        <ContractPicker data={data} onContractChange={(contractId) => update({ contractId }, { refresh: true })} />
+        <ContractPicker
+          data={data}
+          unlisted={form.unlisted}
+          onContractChange={(contractId) =>
+            update(
+              contractId === null
+                ? { contractId: null, unlisted: form.unlisted ?? unlistedFromDetected(data.detected) }
+                : { contractId, unlisted: null },
+              { refresh: true },
+            )
+          }
+          onUnlistedChange={(patch, options) =>
+            form.unlisted && update({ unlisted: { ...form.unlisted, ...patch } }, options)
+          }
+          onCommit={() => void refresh()}
+        />
       </Card>
 
       {data.invoice.kind === "income" && (

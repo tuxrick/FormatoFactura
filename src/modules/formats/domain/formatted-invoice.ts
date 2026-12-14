@@ -142,7 +142,9 @@ function description(context: Context): FormattedInvoice["description"] {
   if (request.estimate?.period) {
     details.push({ label: "PERIODO DE LA ESTIMACIÓN", value: rangeText(request.estimate.period) });
   }
-  details.push({ label: "PERIODO DEL CONTRATO", value: rangeText(contract.period) });
+  if (contract.period) {
+    details.push({ label: "PERIODO DEL CONTRATO", value: rangeText(contract.period) });
+  }
   if (request.billedFront) {
     details.push({ label: "FRENTE FACTURADO", value: request.billedFront });
   }
@@ -150,7 +152,8 @@ function description(context: Context): FormattedInvoice["description"] {
     details.push({ label: "IMPORTE CONTRATADO CON I.V.A.", value: formatCents(contract.contractedAmount) });
   }
 
-  return { paragraphs: [receiptParagraph(context), contract.worksDescription], details };
+  const paragraphs = [receiptParagraph(context), contract.worksDescription].filter((paragraph) => paragraph !== "");
+  return { paragraphs, details };
 }
 
 function line(label: string, amount: Cents): AmountLine {
@@ -165,9 +168,19 @@ function transferredTaxLabel(tax: Invoice["transferredTaxes"][number]): string {
 function estimateSections({ invoice, breakdown, request, agency }: FormattingInput) {
   const charges = [
     line(invoice.kind === "income" ? "IMPORTE DE LA ESTIMACIÓN" : "IMPORTE", breakdown.estimateAmount),
-    ...invoice.transferredTaxes.map((tax) => line(transferredTaxLabel(tax), tax.amount)),
-    line("SUBTOTAL", breakdown.invoicedTotal),
+    ...breakdown.estimateTaxes.map((tax) => line(transferredTaxLabel(tax), tax.amount)),
+    line("SUBTOTAL", breakdown.estimateTotal),
   ];
+  const amortization = breakdown.advanceAmortization;
+  const amortizationLines = amortization
+    ? [
+        [
+          line("AMORTIZACIÓN DE ANTICIPO", amortization.amount),
+          ...amortization.taxes.map((tax) => line(transferredTaxLabel(tax), tax.amount)),
+          line("SUBTOTAL", amortization.total),
+        ],
+      ]
+    : [];
 
   const deductionLines = breakdown.deductions.map((deduction) => line(deduction.name, deduction.amount));
   if (agency.sanctionLabel !== null || request.sanctionAmount > 0) {
@@ -182,10 +195,9 @@ function estimateSections({ invoice, breakdown, request, agency }: FormattingInp
     line("IMPORTE LÍQUIDO", netAmount),
   ];
 
-  const sections =
-    deductionLines.length > 0
-      ? [charges, [...deductionLines, line("TOTAL DEDUCCIONES", totalDeductions)], totals]
-      : [charges, totals];
+  const deductionSections =
+    deductionLines.length > 0 ? [[...deductionLines, line("TOTAL DEDUCCIONES", totalDeductions)]] : [];
+  const sections = [charges, ...amortizationLines, ...deductionSections, totals];
   return { sections, netAmount };
 }
 

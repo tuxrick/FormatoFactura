@@ -65,6 +65,7 @@ export const catalogSchema = z.object({
   agencies: z.array(
     z.object({
       id: text,
+      label: text.nullable().default(null),
       rfc: text,
       recipientName: text,
       payerName: text,
@@ -81,8 +82,10 @@ export const catalogSchema = z.object({
       number: text.nullable().default(null),
       companyRfc: text,
       agencyId: text,
-      worksDescription: text,
-      period: dateRange,
+      /** Empty when the agency does not print it. */
+      worksDescription: z.string().trim().default(""),
+      /** Null when the agency does not print it. */
+      period: dateRange.nullable().default(null),
       contractedAmount: amount.nullable().default(null),
       signatures: z.array(signatureBlock).nullable().default(null),
     }),
@@ -100,8 +103,23 @@ const supplements = z
     }
   });
 
-export const estimateRequestSchema = z.object({
-  contractId: text,
+/** Blank text is "not given yet" while a request is being filled in. */
+const optionalText = z
+  .string()
+  .trim()
+  .nullable()
+  .default(null)
+  .transform((value) => (value === "" ? null : value));
+
+const unlistedContract = z.object({
+  number: text,
+  agencyId: text,
+  worksDescription: text,
+  period: dateRange,
+  contractedAmount: amount.nullable().default(null),
+});
+
+const estimateDetails = z.object({
   estimate: z
     .object({ number: z.number().int().positive(), period: dateRange.nullable().default(null) })
     .nullable()
@@ -112,9 +130,29 @@ export const estimateRequestSchema = z.object({
   supplements: supplements.default({}),
 });
 
-/** Same as a request, but the contract may not be chosen yet (null). */
-export const estimateDraftSchema = estimateRequestSchema.extend({
+/** A request names a catalog contract or describes one outside it: exactly one of both. */
+export const estimateRequestSchema = estimateDetails
+  .extend({
+    contractId: text.nullable().default(null),
+    unlistedContract: unlistedContract.nullable().default(null),
+  })
+  .refine((request) => (request.contractId === null) !== (request.unlistedContract === null), {
+    message: "Indica el contrato del catálogo (contractId) o describe el que no está (unlistedContract), uno de los dos",
+  });
+
+/** Same as a request, but the contract may not be chosen yet, nor fully described. */
+export const estimateDraftSchema = estimateDetails.extend({
   contractId: text.nullable().default(null),
+  unlistedContract: z
+    .object({
+      number: optionalText,
+      agencyId: optionalText,
+      worksDescription: optionalText,
+      period: dateRange.nullable().default(null),
+      contractedAmount: amount.nullable().default(null),
+    })
+    .nullable()
+    .default(null),
 });
 
 /** Turns schema errors into readable lines, e.g. "estimate.period.from: Debe ser...". */

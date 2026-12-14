@@ -1,5 +1,6 @@
 import type { EstimateBreakdown, Invoice } from "@/modules/extraction";
-import type { EstimateRequest } from "../domain/estimate-request";
+import type { Contract } from "../domain/catalog";
+import { contractFromUnlisted, type EstimateRequest } from "../domain/estimate-request";
 import { composeFormattedInvoice, type FormattedInvoice } from "../domain/formatted-invoice";
 import type { CatalogRepository } from "./ports/catalog-repository";
 
@@ -11,9 +12,7 @@ export type FormatFailureReason =
   | "unknown-agency"
   | "contract-of-another-recipient"
   | "missing-estimate"
-  | "invalid-budget-key"
-  /** Only when previewing: the company has no contract with the CFDI's recipient. */
-  | "no-contract-for-recipient";
+  | "invalid-budget-key";
 
 export type FormatInvoiceResult =
   | { ok: true; document: FormattedInvoice }
@@ -25,17 +24,28 @@ export interface FormatInvoiceInput {
   request: EstimateRequest;
 }
 
+/** The catalog contract the request names, or the unlisted one it describes, as the issuer's. */
+async function requestedContract(
+  request: EstimateRequest,
+  issuerRfc: string,
+  catalog: CatalogRepository,
+): Promise<Contract | null> {
+  if (request.contractId !== null) return catalog.findContract(request.contractId);
+  return request.unlistedContract ? contractFromUnlisted(request.unlistedContract, issuerRfc) : null;
+}
+
 /**
  * Use case: finds the company, contract and agency of an invoice and applies
  * their design and rules. Checks that the contract really belongs to the
  * issuer and recipient of the CFDI, so no invoice goes out with another
- * company's design or another agency's signatures.
+ * company's design or another agency's signatures. A contract outside the
+ * catalog belongs to the issuer, but its agency must still be in the catalog.
  */
 export async function formatInvoice(
   { invoice, breakdown, request }: FormatInvoiceInput,
   catalog: CatalogRepository,
 ): Promise<FormatInvoiceResult> {
-  const contract = await catalog.findContract(request.contractId);
+  const contract = await requestedContract(request, invoice.issuer.rfc, catalog);
   if (!contract) return { ok: false, reason: "unknown-contract" };
 
   const company = await catalog.findCompany(invoice.issuer.rfc);

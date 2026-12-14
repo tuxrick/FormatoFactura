@@ -8,8 +8,15 @@ export type {
   FormatInvoiceResult,
 } from "./application/format-invoice";
 export type { CompanyDesign, CompanyLogo, LayoutName, SignatureBlock } from "./domain/catalog";
-export type { Estimate, EstimateDraft, EstimateRequest } from "./domain/estimate-request";
 export type {
+  Estimate,
+  EstimateDraft,
+  EstimateRequest,
+  UnlistedContract,
+  UnlistedContractDraft,
+} from "./domain/estimate-request";
+export type {
+  AgencyOption,
   ContractOption,
   InvoicePreviewData,
   PreviewBlocker,

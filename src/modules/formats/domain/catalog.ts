@@ -77,6 +77,11 @@ export interface Company {
  */
 export interface Agency {
   id: string;
+  /**
+   * How people tell it apart when choosing it, e.g. "GOBIERNO DE LA CIUDAD DE
+   * MÉXICO · OBRAS"; null to use `recipientName`. Never printed.
+   */
+  label: string | null;
   rfc: string;
   /** Recipient as printed, e.g. "GOBIERNO DE LA CIUDAD DE MÉXICO / ALCALDÍA ÁLVARO OBREGÓN". */
   recipientName: string;
@@ -105,9 +110,10 @@ export interface Contract {
   number: string | null;
   companyRfc: string;
   agencyId: string;
-  /** What the contract is about, printed in the description. */
+  /** What the contract is about, printed in the description; empty when unknown or not printed. */
   worksDescription: string;
-  period: DateRange;
+  /** Null when unknown or the agency does not print it. */
+  period: DateRange | null;
   /** Contracted amount including VAT; null when the agency does not print it. */
   contractedAmount: Cents | null;
   /** Replaces the agency's signatures when this contract has other officials. */

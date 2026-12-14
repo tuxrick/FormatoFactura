@@ -31,6 +31,7 @@ export const SAMPLE_INVOICE: Invoice = {
     },
   ],
   subtotal: 100000000,
+  discount: 0,
   transferredTaxes: [{ tax: "002", ratePercent: 16, base: 100000000, amount: 16000000 }],
   localWithholdings: [
     { name: "2.0% SICV COP", ratePercent: 2, amount: 2000000 },
@@ -50,7 +51,10 @@ export const SAMPLE_INVOICE: Invoice = {
 
 export const SAMPLE_BREAKDOWN: EstimateBreakdown = {
   estimateAmount: 100000000,
+  estimateTaxes: SAMPLE_INVOICE.transferredTaxes,
   transferredTaxes: 16000000,
+  estimateTotal: 116000000,
+  advanceAmortization: null,
   invoicedTotal: 116000000,
   deductions: SAMPLE_INVOICE.localWithholdings,
   totalDeductions: 3500000,
@@ -64,5 +68,6 @@ export const NO_HINTS: DescriptionHints = {
   estimatePeriod: null,
   contractPeriod: null,
   contractNumber: null,
+  worksDescription: null,
   workFronts: [],
 };

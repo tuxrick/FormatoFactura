@@ -1,8 +1,20 @@
 import type { CompletableField, InvoicePreviewData, Supplements } from "@/modules/formats";
 
+/** A contract outside the catalog as typed so far; blank parts are null. */
+export interface UnlistedContractPayload {
+  number: string | null;
+  agencyId: string | null;
+  worksDescription: string | null;
+  period: { from: string; to: string } | null;
+  /** Decimal text, e.g. "1250.50". */
+  contractedAmount: string | null;
+}
+
 /** The request as the browser sends it: amounts as text, the contract maybe not chosen yet. */
 export interface RequestPayload {
+  /** A catalog contract; null when `unlistedContract` describes the one billed. */
   contractId: string | null;
+  unlistedContract: UnlistedContractPayload | null;
   estimate: { number: number; period: { from: string; to: string } | null } | null;
   billedFront: string | null;
   /** Decimal text, e.g. "1250.50". */

@@ -74,6 +74,8 @@ export interface Invoice {
   recipient: InvoiceRecipient;
   concepts: InvoiceConcept[];
   subtotal: Cents;
+  /** The CFDI discount; on an estimate, the advance amortized. Zero when there is none. */
+  discount: Cents;
   transferredTaxes: TransferredTax[];
   localWithholdings: LocalWithholding[];
   total: Cents;

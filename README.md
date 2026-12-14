@@ -18,7 +18,11 @@ Con `npm run dev`, abre <http://localhost:3000> y elige el XML timbrado. La
 página muestra:
 
 - La empresa (sale del RFC emisor del XML, no se cambia) y el contrato, que
-  sí se puede cambiar entre los de esa empresa con ese cliente.
+  sí se puede cambiar entre los de esa empresa con ese cliente. Si el
+  contrato que menciona el CFDI no está en el catálogo, la página lo toma del
+  CFDI (número, obra y periodo, que se pueden corregir) y pide elegir la
+  dependencia entre las de ese cliente. Si la dependencia tampoco está, hay
+  que darla de alta en el catálogo.
 - Los datos de la estimación: número, periodo, frente, sanción y clave
   presupuestal si la dependencia la pide. El número y el periodo se llenan
   solos cuando la descripción del CFDI los trae (marcados "Detectado en el

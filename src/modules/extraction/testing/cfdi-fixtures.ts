@@ -13,6 +13,8 @@ export interface CfdiXmlOptions {
   paymentForm?: string | null;
   paymentMethod?: string | null;
   subtotal?: string;
+  /** The voucher's discount; left out when absent. */
+  discount?: string;
   total?: string;
   /** Raw XML placed before the issuer, e.g. related invoices. */
   beforeIssuer?: string;
@@ -67,7 +69,7 @@ export function buildCfdiXml(options: CfdiXmlOptions = {}): string {
   const complement = `${options.localTaxes ?? DEFAULT_LOCAL_TAXES}${options.stamp ?? DEFAULT_STAMP}`;
 
   return `<?xml version="1.0" encoding="utf-8"?>
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:implocal="http://www.sat.gob.mx/implocal" Version="${options.version ?? "4.0"}"${attribute("Serie", options.series, "FAC")}${attribute("Folio", options.folio, "101")} Fecha="2026-12-02T10:00:00" Sello="SELLO-EMISOR-FICTICIO"${attribute("FormaPago", options.paymentForm, "03")} NoCertificado="00001000000700000001" Certificado="CERTIFICADO-FICTICIO" SubTotal="${options.subtotal ?? "1000000.00"}" Moneda="MXN" Total="${options.total ?? "1125000.00"}" TipoDeComprobante="${options.voucherType ?? "I"}" Exportacion="01"${attribute("MetodoPago", options.paymentMethod, "PUE")} LugarExpedicion="11000" ${options.rootAttributes ?? ""}>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:implocal="http://www.sat.gob.mx/implocal" Version="${options.version ?? "4.0"}"${attribute("Serie", options.series, "FAC")}${attribute("Folio", options.folio, "101")} Fecha="2026-12-02T10:00:00" Sello="SELLO-EMISOR-FICTICIO"${attribute("FormaPago", options.paymentForm, "03")} NoCertificado="00001000000700000001" Certificado="CERTIFICADO-FICTICIO" SubTotal="${options.subtotal ?? "1000000.00"}"${options.discount ? ` Descuento="${options.discount}"` : ""} Moneda="MXN" Total="${options.total ?? "1125000.00"}" TipoDeComprobante="${options.voucherType ?? "I"}" Exportacion="01"${attribute("MetodoPago", options.paymentMethod, "PUE")} LugarExpedicion="11000" ${options.rootAttributes ?? ""}>
   ${options.beforeIssuer ?? ""}
   ${options.issuer ?? DEFAULT_ISSUER}
   ${options.recipient ?? DEFAULT_RECIPIENT}
@@ -110,6 +112,7 @@ export const DEFAULT_INVOICE: Invoice = {
     },
   ],
   subtotal: 100000000,
+  discount: 0,
   transferredTaxes: [{ tax: "002", ratePercent: 16, base: 100000000, amount: 16000000 }],
   localWithholdings: [
     { name: "(SICV-COP) 2%", ratePercent: 2, amount: 2000000 },

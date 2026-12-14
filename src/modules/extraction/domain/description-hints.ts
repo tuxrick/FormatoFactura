@@ -15,6 +15,8 @@ export interface DescriptionHints {
   estimatePeriod: DateRangeHint | null;
   contractPeriod: DateRangeHint | null;
   contractNumber: string | null;
+  /** What the works are about, as quoted after "RELATIVO A", "REFERENTE A" and the like. */
+  worksDescription: string | null;
   /**
    * Places the works list, such as "10-200 PUEBLO SANTA LUCIA XANTEPEC". The
    * billed front is usually one of them.
@@ -27,6 +29,7 @@ export const NO_HINTS: DescriptionHints = {
   estimatePeriod: null,
   contractPeriod: null,
   contractNumber: null,
+  worksDescription: null,
   workFronts: [],
 };
 
@@ -56,7 +59,14 @@ const DATE_RANGE = new RegExp(String.raw`(?<![\d-])${DATE}\s+AL\s+${DATE}`, "g")
 
 const ESTIMATE_NUMBER = /ESTIM(?:ACION|\.)\s*(?:N[O°º]\s*\.?\s*:?\s*)?(\d{1,3})(?![\d/-])/;
 
-const CONTRACT_NUMBER = /CONTRATO\s*(?:N[O°º]\s*\.?\s*:?\s*)?([A-Z0-9]+(?:-[A-Z0-9]+)+)/;
+/** A space may follow a hyphen, as in "EJ-MUN- FONDO-024-2026"; it is dropped. */
+const CONTRACT_NUMBER = /CONTRATO\s*(?:N[O°º]\s*\.?\s*:?\s*)?([A-Z0-9]+(?:-[ \t]?[A-Z0-9]+)+)/;
+
+/** Where the works description starts: "RELATIVO A:", "REFERENTE A", "CON RELACION A LA". */
+const WORKS_INTRO = /(?:RELATIV[OA] A|REFERENTE A|CON RELACION A(?:\s+(?:LA|LAS|LOS|EL)(?=\s))?|DE LA OBRA)\s*:?\s*/;
+
+/** Where it ends: the periods or the contract that usually follow it. */
+const WORKS_END = /[\s.,;]*(?:CON UN PERIODO|POR UN PERIODO|PERIODO DE|PERIODO DEL|BAJO EL CONTRATO)/;
 
 const WORK_FRONT = /(?<![\d-])\d{2}-\d{3}(?![\d-])/g;
 
@@ -137,6 +147,20 @@ function workFronts(original: string, text: string): string[] {
   return [...new Set(fronts)];
 }
 
+/** The quoted works description, without its quotes; null if there is no intro. */
+function worksDescription(original: string, text: string): string | null {
+  const intro = WORKS_INTRO.exec(text);
+  if (!intro) return null;
+  const start = intro.index + intro[0].length;
+  const end = WORKS_END.exec(text.slice(start));
+  const value = original
+    .slice(start, end ? start + end.index : original.length)
+    .replace(/^["'“”‘’«\s]+/, "")
+    .replace(/["'“”‘’»\s.,;:]+$/, "")
+    .replace(/\s+/g, " ");
+  return value === "" ? null : value;
+}
+
 /** Looks in the concept description for the estimate data people usually write there. */
 export function readDescriptionHints(description: string): DescriptionHints {
   const text = normalize(description);
@@ -147,7 +171,8 @@ export function readDescriptionHints(description: string): DescriptionHints {
     estimateNumber: estimateNumber && Number(estimateNumber) > 0 ? Number(estimateNumber) : null,
     estimatePeriod: estimate,
     contractPeriod: contract,
-    contractNumber: contractNumber ?? null,
+    contractNumber: contractNumber?.replace(/\s+/g, "") ?? null,
+    worksDescription: worksDescription(description, text),
     workFronts: workFronts(description, text),
   };
 }

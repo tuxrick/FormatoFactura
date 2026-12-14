@@ -29,6 +29,7 @@ afterEach(async () => {
 
 const SAMPLE_REQUEST = {
   contractId: "EJ-OBRA-001-2026",
+  unlistedContract: null,
   estimate: { number: 1, period: { from: "2026-11-01", to: "2026-11-15" } },
   billedFront: null,
   sanctionAmount: 0,

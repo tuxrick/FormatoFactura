@@ -20,10 +20,12 @@ const HINTS: DescriptionHints = {
   estimatePeriod: null,
   contractPeriod: null,
   contractNumber: null,
+  worksDescription: null,
   workFronts: [],
 };
 const REQUEST: EstimateRequest = {
   contractId: "C-1",
+  unlistedContract: null,
   estimate: null,
   billedFront: null,
   sanctionAmount: 0,
@@ -136,12 +138,12 @@ describe("previewInvoiceDocument", () => {
     const deps = setup(
       { ok: true, invoice: INVOICE, breakdown: BREAKDOWN, hints: HINTS },
       { ok: true, document: SAMPLE_DOCUMENT },
-      { ok: false, reason: "no-contract-for-recipient" },
+      { ok: false, reason: "unknown-company" },
     );
 
     expect(await previewInvoiceDocument("<xml/>", DRAFT, deps)).toEqual({
       ok: false,
-      failure: { step: "format", reason: "no-contract-for-recipient" },
+      failure: { step: "format", reason: "unknown-company" },
     });
   });
 });

@@ -130,6 +130,16 @@ describe("composeFormattedInvoice", () => {
       expect(document.description.details.map((detail) => detail.label)).toEqual(["PERIODO DEL CONTRATO"]);
       expect(document.description.paragraphs[0]).not.toContain("ESTIMACIÓN");
     });
+
+    it("omite el periodo y la obra de un contrato que aún no los tiene", () => {
+      const document = compose({
+        request: { ...SAMPLE_REQUEST, estimate: null, billedFront: null },
+        contract: { ...SAMPLE_CONTRACT, contractedAmount: null, period: null, worksDescription: "" },
+      });
+
+      expect(document.description.details).toEqual([]);
+      expect(document.description.paragraphs).toHaveLength(1);
+    });
   });
 
   describe("nota de crédito", () => {
@@ -177,14 +187,37 @@ describe("composeFormattedInvoice", () => {
     });
 
     it("nombra por su clave los impuestos que no son IVA", () => {
+      const ieps = [{ tax: "003", ratePercent: 8, base: 100, amount: 8 }];
       const document = compose({
-        invoice: {
-          ...SAMPLE_INVOICE,
-          transferredTaxes: [{ tax: "003", ratePercent: 8, base: 100, amount: 8 }],
-        },
+        invoice: { ...SAMPLE_INVOICE, transferredTaxes: ieps },
+        breakdown: { ...SAMPLE_BREAKDOWN, estimateTaxes: ieps },
       });
       expect(document.estimate[0][1].label).toBe("IEPS 8%");
       expect(document.cfdiSummary[1].label).toBe("TRASLADO IEPS TASA 0.080000");
+    });
+
+    it("desglosa la amortización del anticipo entre el subtotal de la estimación y las deducciones", () => {
+      const document = compose({
+        breakdown: {
+          ...SAMPLE_BREAKDOWN,
+          advanceAmortization: {
+            amount: 30000000,
+            taxes: [{ tax: "002", ratePercent: 16, base: 30000000, amount: 4800000 }],
+            total: 34800000,
+          },
+          invoicedTotal: 81200000,
+          netAmount: 77700000,
+        },
+      });
+
+      expect(document.estimate[1]).toEqual([
+        { label: "AMORTIZACIÓN DE ANTICIPO", amount: "$300,000.00" },
+        { label: "16% I.V.A.", amount: "$48,000.00" },
+        { label: "SUBTOTAL", amount: "$348,000.00" },
+      ]);
+      expect(document.estimate[0][2]).toEqual({ label: "SUBTOTAL", amount: "$1,160,000.00" });
+      expect(document.estimate[3][0]).toEqual({ label: "TOTAL FACTURADO", amount: "$812,000.00" });
+      expect(document.description.paragraphs[0]).toContain("LA CANTIDAD DE $812,000.00");
     });
 
     it("omite la sección de deducciones cuando no hay ninguna", () => {

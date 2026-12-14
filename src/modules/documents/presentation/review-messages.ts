@@ -26,6 +26,8 @@ export const PREVIEW_STATE_LABELS: Record<PreviewRowState, string> = {
 export const BLOCKER_MESSAGES: Record<PreviewBlocker, string> = {
   "missing-estimate": "Captura el número de la estimación.",
   "invalid-budget-key": "Captura todas las columnas de la clave presupuestal.",
+  "missing-agency": "Elige la dependencia del contrato.",
+  "incomplete-contract": "Captura el número, la obra y el periodo del contrato.",
 };
 
 export const REVIEW_MESSAGES = {
@@ -41,6 +43,17 @@ export const REVIEW_MESSAGES = {
   contract: "Contrato",
   agency: "Dependencia",
   noNumber: "Sin número",
+  unlistedOption: "Otro contrato (no está en el catálogo)",
+  unlistedNote:
+    "Este contrato no está en el catálogo: sus datos se tomaron del CFDI. Revísalos y elige la dependencia antes de generar.",
+  contractNumber: "Número de contrato",
+  worksDescription: "Obra",
+  contractFrom: "Periodo del contrato desde",
+  contractTo: "Periodo del contrato hasta",
+  contractedAmount: "Importe contratado con I.V.A.",
+  chooseAgency: "Elige la dependencia",
+  noAgencies:
+    "El catálogo no tiene dependencias de este cliente. Hay que darla de alta (domicilio, firmas y clave presupuestal) para generar la factura.",
   estimateSection: "Datos de la estimación",
   estimateNumber: "Número de estimación",
   periodFrom: "Periodo desde",

@@ -18,6 +18,7 @@ describe("parseEstimateRequest", () => {
       ok: true,
       request: {
         contractId: "C-1",
+        unlistedContract: null,
         estimate: null,
         billedFront: null,
         sanctionAmount: 0,
@@ -82,12 +83,59 @@ describe("parseEstimateRequest", () => {
   });
 });
 
+describe("parseEstimateRequest con un contrato que no está en el catálogo", () => {
+  const UNLISTED = {
+    number: "EJ-OBRA-051-2026",
+    agencyId: "ejemplo-obras",
+    worksDescription: "PASO PEATONAL",
+    period: { from: "2026-08-26", to: "2026-10-09" },
+  };
+
+  it("acepta el contrato descrito y convierte su importe", () => {
+    const result = parseEstimateRequest({ unlistedContract: { ...UNLISTED, contractedAmount: "1250.50" } });
+
+    expect(result).toMatchObject({
+      ok: true,
+      request: { contractId: null, unlistedContract: { ...UNLISTED, contractedAmount: 125050 } },
+    });
+  });
+
+  it("pide uno de los dos: el contrato del catálogo o el descrito", () => {
+    expect(parseEstimateRequest({})).toMatchObject({ ok: false });
+    expect(parseEstimateRequest({ contractId: "C-1", unlistedContract: UNLISTED })).toMatchObject({ ok: false });
+  });
+
+  it("pide el contrato descrito completo", () => {
+    const result = parseEstimateRequest({ unlistedContract: { ...UNLISTED, agencyId: "" } });
+
+    expect(result).toMatchObject({ ok: false, problems: [expect.stringContaining("unlistedContract.agencyId")] });
+  });
+});
+
 describe("parseEstimateDraft", () => {
+  it("acepta un contrato descrito a medias, con lo vacío como null", () => {
+    expect(
+      parseEstimateDraft({ unlistedContract: { number: " EJ-051 ", agencyId: "", worksDescription: null } }),
+    ).toMatchObject({
+      ok: true,
+      draft: {
+        unlistedContract: {
+          number: "EJ-051",
+          agencyId: null,
+          worksDescription: null,
+          period: null,
+          contractedAmount: null,
+        },
+      },
+    });
+  });
+
   it("acepta una solicitud sin contrato elegido", () => {
     expect(parseEstimateDraft({})).toEqual({
       ok: true,
       draft: {
         contractId: null,
+        unlistedContract: null,
         estimate: null,
         billedFront: null,
         sanctionAmount: 0,

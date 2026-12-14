@@ -55,7 +55,10 @@ describe("previewInvoice", () => {
       },
     ]);
     expect(result.data.contractId).toBe("EJ-OBRA-001-2026");
+    expect(result.data.unlistedContract).toBeNull();
+    expect(result.data.agencies).toEqual([{ id: SAMPLE_AGENCY.id, name: SAMPLE_AGENCY.recipientName }]);
     expect(result.data.agency).toEqual({
+      id: SAMPLE_AGENCY.id,
       name: SAMPLE_AGENCY.recipientName,
       budgetKeyColumns: [],
       sanctionLabel: null,
@@ -115,10 +118,120 @@ describe("previewInvoice", () => {
     expect(result).toEqual({ ok: false, reason: "unknown-company" });
   });
 
-  it("rechaza cuando la empresa no tiene contrato con el cliente del CFDI", async () => {
-    const result = await preview(DRAFT, catalog([CONTRACT_WITH_OTHER_AGENCY, { ...SAMPLE_CONTRACT, id: "X", agencyId: "no-existe" }]));
+  it("nombra las dependencias por su etiqueta cuando el catálogo la trae", async () => {
+    const labeled = { ...SAMPLE_AGENCY, label: "GOBIERNO DE EJEMPLO · OBRAS" };
+    const result = await preview(
+      DRAFT,
+      new InMemoryCatalogRepository({ companies: [SAMPLE_COMPANY], agencies: [labeled], contracts: [SAMPLE_CONTRACT] }),
+    );
 
-    expect(result).toEqual({ ok: false, reason: "no-contract-for-recipient" });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        contracts: [{ agencyName: "GOBIERNO DE EJEMPLO · OBRAS" }],
+        agencies: [{ id: SAMPLE_AGENCY.id, name: "GOBIERNO DE EJEMPLO · OBRAS" }],
+        agency: { name: "GOBIERNO DE EJEMPLO · OBRAS" },
+      },
+    });
+    if (result.ok) {
+      const recipient = result.data.preview.rows.find((row) => row.id === "recipient");
+      expect(recipient?.after).toEqual([SAMPLE_AGENCY.recipientName]);
+    }
+  });
+
+  describe("con un contrato que no está en el catálogo", () => {
+    const UNLISTED_HINTS = {
+      ...NO_HINTS,
+      contractNumber: "EJ-OBRA-051-2026",
+      worksDescription: "PASO PEATONAL DE EJEMPLO",
+      contractPeriod: { from: "2026-08-26", to: "2026-10-09" },
+    };
+    const FROM_HINTS = {
+      number: "EJ-OBRA-051-2026",
+      agencyId: null,
+      worksDescription: "PASO PEATONAL DE EJEMPLO",
+      period: { from: "2026-08-26", to: "2026-10-09" },
+      contractedAmount: null,
+    };
+
+    function previewUnlisted(draft: EstimateDraft = DRAFT, repository = catalog()) {
+      return previewInvoice(
+        { invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft, hints: UNLISTED_HINTS },
+        repository,
+      );
+    }
+
+    it("no cambia el contrato que menciona el CFDI por otro: lo toma del CFDI y pide la dependencia", async () => {
+      const result = await previewUnlisted();
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: {
+          contractId: null,
+          unlistedContract: FROM_HINTS,
+          agency: { id: null, name: SAMPLE_INVOICE.recipient.name, budgetKeyColumns: [] },
+          blockers: ["missing-agency"],
+        },
+      });
+      expect(result.ok && result.data.preview.warnings).toEqual([]);
+    });
+
+    it("usa la dependencia elegida y lo descrito, sin bloqueos cuando está completo", async () => {
+      const result = await previewUnlisted({
+        ...DRAFT,
+        unlistedContract: { ...FROM_HINTS, agencyId: SAMPLE_AGENCY.id, contractedAmount: 125050 },
+      });
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: { contractId: null, agency: { id: SAMPLE_AGENCY.id, name: SAMPLE_AGENCY.recipientName }, blockers: [] },
+      });
+      if (!result.ok) return;
+      const description = result.data.preview.rows.find((row) => row.id === "description");
+      expect(description?.after).toEqual(
+        expect.arrayContaining([
+          "PASO PEATONAL DE EJEMPLO",
+          "PERIODO DEL CONTRATO: DEL 26 DE AGOSTO DE 2026 AL 09 DE OCTUBRE DE 2026",
+          "IMPORTE CONTRATADO CON I.V.A.: $1,250.50",
+        ]),
+      );
+    });
+
+    it("pide número, obra y periodo cuando faltan, y no acepta una dependencia de otro cliente", async () => {
+      const result = await previewUnlisted({
+        ...DRAFT,
+        unlistedContract: { ...FROM_HINTS, agencyId: OTHER_AGENCY.id, worksDescription: null, period: null },
+      });
+
+      expect(result).toMatchObject({ ok: true, data: { blockers: ["missing-agency", "incomplete-contract"] } });
+    });
+
+    it("lo toma del CFDI aunque la empresa no tenga contratos con ese cliente", async () => {
+      const result = await previewUnlisted(DRAFT, catalog([CONTRACT_WITH_OTHER_AGENCY]));
+
+      expect(result).toMatchObject({ ok: true, data: { contracts: [], contractId: null, unlistedContract: FROM_HINTS } });
+    });
+
+    it("sin contratos ni número en el CFDI, deja el contrato por describir", async () => {
+      const result = await previewInvoice(
+        { invoice: SAMPLE_INVOICE, breakdown: SAMPLE_BREAKDOWN, draft: DRAFT, hints: NO_HINTS },
+        catalog([]),
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: {
+          unlistedContract: { number: null, agencyId: null, worksDescription: null, period: null },
+          blockers: ["missing-agency", "incomplete-contract"],
+        },
+      });
+    });
+
+    it("permite volver a un contrato del catálogo", async () => {
+      const result = await previewUnlisted({ ...DRAFT, contractId: SAMPLE_CONTRACT.id });
+
+      expect(result).toMatchObject({ ok: true, data: { contractId: SAMPLE_CONTRACT.id, unlistedContract: null } });
+    });
   });
 
   describe("con lo que dice la descripción del CFDI", () => {

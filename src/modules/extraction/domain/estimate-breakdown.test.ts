@@ -11,11 +11,40 @@ describe("computeEstimateBreakdown", () => {
   it("desglosa una estimación con IVA y dos retenciones", () => {
     expect(computeEstimateBreakdown(DEFAULT_INVOICE)).toEqual({
       estimateAmount: 100000000,
+      estimateTaxes: DEFAULT_INVOICE.transferredTaxes,
       transferredTaxes: 16000000,
+      estimateTotal: 116000000,
+      advanceAmortization: null,
       invoicedTotal: 116000000,
       deductions: DEFAULT_INVOICE.localWithholdings,
       totalDeductions: 3500000,
       netAmount: 112500000,
+      matchesInvoiceTotal: true,
+    });
+  });
+
+  it("descuenta la amortización del anticipo y devuelve su IVA al de la estimación", () => {
+    const breakdown = computeEstimateBreakdown(
+      invoiceWith({
+        subtotal: 16758103,
+        discount: 5027431,
+        transferredTaxes: [{ tax: "002", ratePercent: 16, base: 11730672, amount: 1876908 }],
+        localWithholdings: [],
+        total: 13607580,
+      }),
+    );
+
+    expect(breakdown).toMatchObject({
+      estimateAmount: 16758103,
+      estimateTaxes: [{ tax: "002", ratePercent: 16, base: 16758103, amount: 2681297 }],
+      estimateTotal: 19439400,
+      advanceAmortization: {
+        amount: 5027431,
+        taxes: [{ tax: "002", ratePercent: 16, base: 5027431, amount: 804389 }],
+        total: 5831820,
+      },
+      invoicedTotal: 13607580,
+      netAmount: 13607580,
       matchesInvoiceTotal: true,
     });
   });

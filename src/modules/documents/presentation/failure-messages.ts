@@ -17,7 +17,6 @@ const FORMAT_MESSAGES: Record<Extract<DocumentFailure, { step: "format" }>["reas
   "contract-of-another-recipient": "El receptor del CFDI no es la dependencia del contrato.",
   "missing-estimate": "Falta el número y el periodo de la estimación.",
   "invalid-budget-key": "La clave presupuestal no tiene un valor por cada columna.",
-  "no-contract-for-recipient": "La empresa no tiene en el catálogo un contrato con el cliente de este CFDI.",
 };
 
 /** Explains in Spanish why the document could not be generated. */

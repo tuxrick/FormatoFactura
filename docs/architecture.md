@@ -240,7 +240,7 @@ justificarla en `vitest.config.mts`.
 | `domain/invoice.ts` | Dominio | La factura leída: emisor, receptor, conceptos, impuestos, retenciones locales y timbre |
 | `domain/estimate-breakdown.ts` | Dominio | Desglose que piden las dependencias: importe, impuestos, total facturado, deducciones e importe líquido |
 | `application/ports/cfdi-reader.ts` | Aplicación | Puerto `CfdiReader` y los motivos por los que un documento no se puede leer |
-| `domain/description-hints.ts` | Dominio | `readDescriptionHints`: número y periodo de la estimación, periodo y número del contrato, y lugares de la obra escritos en la descripción |
+| `domain/description-hints.ts` | Dominio | `readDescriptionHints`: número y periodo de la estimación, periodo y número del contrato, la obra y los lugares de la obra escritos en la descripción |
 | `application/read-invoice.ts` | Aplicación | Caso de uso: lee la factura, calcula su desglose y lee lo que dice su descripción (`hints`) |
 | `infrastructure/xml-cfdi-reader.ts` | Infraestructura | Adaptador que interpreta el XML de un CFDI 4.0 con `fast-xml-parser` |
 | `server.ts` | API pública | `readInvoiceFromXml(xml)` |
@@ -250,6 +250,15 @@ Lee facturas de ingreso y notas de crédito de CFDI 4.0 timbrados, con el
 complemento de impuestos locales. Rechaza con un motivo (`malformed-xml`,
 `not-cfdi`, `unsupported-version`, `unsupported-kind`, `not-stamped`,
 `incomplete`) todo lo demás, incluido cualquier XML con `DOCTYPE`.
+
+**Amortización del anticipo.** Cuando la estimación descuenta parte del
+anticipo, el CFDI lo registra como su `Descuento` y cobra el IVA solo sobre
+lo que queda. El desglose lo separa como hacen las dependencias: importe de
+la estimación con su IVA completo (subtotal 1), la amortización con su IVA
+(subtotal 2) y el total facturado como la diferencia, que es lo que dice
+haber recibido la descripción. El IVA de la estimación es el del CFDI más el
+de la amortización, para que las cifras cuadren al centavo con el total del
+CFDI.
 
 El desglose marca `matchesInvoiceTotal: false` cuando el importe líquido
 calculado no coincide con el total del CFDI, para que la interfaz pueda
@@ -268,6 +277,9 @@ nunca un dato seguro. Formas que se reconocen (sacadas de facturas reales):
   `ESTIMACIÓN` o `EJECUCIÓN` → estimación; `CONTRATO` o `CONTRACTUAL` →
   contrato; `CONVENIO` → se ignora.
 - Contrato: `CONTRATO No. AAO-…`, `CONTRATO NO: …`, `CONTRATO LP-…`.
+- Obra: lo que sigue a `RELATIVO A`, `REFERENTE A`, `CON RELACIÓN A LA` o
+  `DE LA OBRA`, sin las comillas de los extremos, hasta el periodo o
+  `BAJO EL CONTRATO`. Si la descripción no la presenta así, no se adivina.
 - Lugares de la obra: códigos como `10-200 NOMBRE` hasta la siguiente coma.
   El frente facturado suele ser uno de ellos.
 
@@ -279,14 +291,14 @@ ejemplo: el frente se elige entre los lugares y la sanción se captura.
 | Archivo | Capa | Contenido |
 | --- | --- | --- |
 | `domain/catalog.ts` | Dominio | Empresa (con su diseño), dependencia (con sus reglas) y contrato |
-| `domain/estimate-request.ts` | Dominio | Lo que se captura por factura: contrato, número y periodo de la estimación, frente, sanción, clave presupuestal y datos que completan el catálogo |
+| `domain/estimate-request.ts` | Dominio | Lo que se captura por factura: contrato (del catálogo o descrito, `UnlistedContract`), número y periodo de la estimación, frente, sanción, clave presupuestal y datos que completan el catálogo |
 | `domain/missing-data.ts` | Dominio | `COMPLETABLE_FIELDS` y `completeData`: qué datos pueden faltar en el catálogo, con qué se completan y de dónde salió cada uno |
 | `domain/invoice-preview.ts` | Dominio | `composeInvoicePreview`: cada dato como lo trae el CFDI (antes) y como lo imprimirá la factura (después), con su estado: listo, capturado o falta |
 | `domain/formatted-invoice.ts` | Dominio | `composeFormattedInvoice`: el documento con todo redactado y con formato; el QR del SAT |
 | `domain/sat-catalogs.ts` | Dominio | Descripción de las claves del SAT (régimen, forma y método de pago, uso CFDI) |
 | `application/ports/catalog-repository.ts` | Aplicación | Puerto `CatalogRepository` |
 | `application/format-invoice.ts` | Aplicación | Caso de uso: busca contrato, empresa y dependencia, valida que correspondan al CFDI y compone el documento |
-| `application/preview-invoice.ts` | Aplicación | Caso de uso: la vista previa con la empresa del CFDI, sus contratos con ese cliente, el elegido (o el primero) y lo que aún impide generar |
+| `application/preview-invoice.ts` | Aplicación | Caso de uso: la vista previa con la empresa del CFDI, sus contratos con ese cliente, el que se usa (o uno fuera del catálogo tomado del CFDI), las dependencias de ese cliente y lo que aún impide generar |
 | `infrastructure/json-catalog-repository.ts` | Infraestructura | `CatalogRepository` sobre `catalog.json` y logotipos, vengan de donde vengan; `copyCatalog` lo revisa y lo copia a otro lugar |
 | `infrastructure/catalog-files.ts` | Infraestructura | `CatalogFiles`: de dónde se leen los archivos del catálogo; `DirectoryCatalogFiles` para una carpeta |
 | `infrastructure/blob-catalog-files.ts` | Infraestructura | `BlobCatalogFiles`: el almacén privado de Vercel Blob (`catalog/`), para producción |
@@ -311,6 +323,22 @@ pertenece a otra empresa o si su dependencia no es el receptor del CFDI. Así
 nunca sale una factura con el diseño de otra empresa o las firmas de otra
 dependencia.
 
+**Contratos que no están en el catálogo.** Las empresas firman contratos
+nuevos todo el tiempo, y casi todo lo del contrato ya lo dice el CFDI. Una
+solicitud nombra un contrato del catálogo (`contractId`) o describe uno que
+no está (`unlistedContract`: número, obra, periodo, importe contratado
+opcional y la dependencia), nunca los dos. El contrato descrito es de la
+empresa emisora y no tiene firmas propias. La dependencia sí debe estar en
+el catálogo y ser del receptor del CFDI, porque su nombre completo,
+domicilio, firmas y clave presupuestal no se pueden adivinar: el CFDI solo
+trae el RFC, y uno como el del Gobierno de la Ciudad de México lo comparten
+muchas dependencias. Una dependencia nueva se da de alta una vez y sirve
+para todas las empresas. Como varias dependencias imprimen el mismo nombre
+(por ejemplo, dos direcciones generales del Gobierno de la Ciudad de
+México), cada una puede tener una `label` con la que se elige en la página
+y que nunca se imprime. En el catálogo, la obra y el periodo de un contrato
+son opcionales: hay dependencias que no los imprimen.
+
 **Datos que faltan.** El domicilio de la empresa, su banco y CLABE, su
 representante legal, el domicilio de la dependencia y el número de contrato
 pueden no estar en el catálogo (`null`). Cada uno tiene una clave
@@ -324,13 +352,19 @@ factura puede pedir esos datos antes o avisar después de entregarla.
 **Vista previa y cambio de contrato.** Antes de generar, la página muestra
 cada dato antes y después. La empresa no se elige: sale del RFC emisor del
 CFDI, así nunca se aplica el diseño de otra empresa. Lo que se puede cambiar
-es el contrato, entre los de esa empresa con el receptor del CFDI. La vista
-previa se muestra aunque la solicitud esté incompleta (`EstimateDraft`, con
-el contrato aún sin elegir) y lista en `blockers` lo que falta para poder
-generar: el número de estimación o la clave presupuestal. Con lo que dice la
-descripción (`detected`) elige el contrato que menciona el CFDI cuando nadie
-eligió otro, y avisa si el número o el periodo del contrato del CFDI no
-coinciden con el catálogo. La pantalla llena con eso los campos vacíos.
+es el contrato: uno de esa empresa con el receptor del CFDI u "Otro contrato
+(no está en el catálogo)". La vista previa se muestra aunque la solicitud
+esté incompleta (`EstimateDraft`, con el contrato aún sin elegir o a medio
+describir) y lista en `blockers` lo que falta para poder generar: el número
+de estimación, la clave presupuestal, la dependencia (`missing-agency`) o el
+número, la obra y el periodo del contrato descrito (`incomplete-contract`).
+Con lo que dice la descripción (`detected`) elige el contrato que menciona
+el CFDI cuando nadie eligió otro; si ese contrato no está en el catálogo,
+**no lo cambia por otro**: lo propone con los datos del CFDI y deja la
+dependencia por elegir. Sin dependencia elegida, la vista previa usa el
+nombre del receptor del CFDI y no se puede generar. Si la persona elige un
+contrato del catálogo distinto del mencionado, o el periodo no coincide,
+avisa. La pantalla llena con eso los campos vacíos.
 
 **Dónde vive el catálogo.** El repositorio es público y el catálogo real
 contiene cuentas bancarias, firmantes y logotipos de los clientes, así que

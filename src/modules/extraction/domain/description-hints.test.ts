@@ -30,8 +30,34 @@ describe("readDescriptionHints", () => {
       estimatePeriod: { from: "2026-10-28", to: "2026-11-15" },
       contractPeriod: { from: "2026-10-28", to: "2026-12-31" },
       contractNumber: "EJ-OBRA-IR-1-033-2026",
+      worksDescription: "BANQUETAS",
       workFronts: [],
     });
+  });
+
+  it.each([
+    [ABBREVIATED_MONTHS, "MERCADOS"],
+    [SHORT_ESTIMATE_ONLY_CONTRACT_PERIOD, "PAVIMENTO DEL KM 0+000 AL KM 0+370"],
+    [
+      "ESTIMACIÓN NO. 03 DEL CONTRATO EJ-OBRA-051-2026 CON RELACIÓN A LA “REHABILITACIÓN DEL PASO “EL EJEMPLO”, ALCALDÍA DE PRUEBA.” CON UN PERIODO CONTRACTUAL DEL 26 DE AGOSTO DE 2026 AL 09 DE OCTUBRE DE 2026.",
+      "REHABILITACIÓN DEL PASO “EL EJEMPLO”, ALCALDÍA DE PRUEBA",
+    ],
+    [
+      'ESTIMACION 3 DE LA OBRA: "CAMINO DE EJEMPLO" EN EL MUNICIPIO DE PRUEBA, BAJO EL CONTRATO NO. EJ-OBRA-016-2026',
+      'CAMINO DE EJEMPLO" EN EL MUNICIPIO DE PRUEBA',
+    ],
+  ])("lee la obra que sigue a «relativo a», «referente a» o «con relación a»: %#", (description, works) => {
+    expect(readDescriptionHints(description).worksDescription).toBe(works);
+  });
+
+  it("lee un número de contrato con un espacio después de un guion, sin el espacio", () => {
+    const hints = readDescriptionHints("PAGO DE LA EST. 03 DEL CONTRATO MUN-DOP- FONDO-024-2026 RELATIVO A \"OBRA\"");
+
+    expect(hints.contractNumber).toBe("MUN-DOP-FONDO-024-2026");
+  });
+
+  it("no inventa la obra si la descripción no la presenta", () => {
+    expect(readDescriptionHints(LONG_DATES_CONTRACT_FIRST).worksDescription).toBeNull();
   });
 
   it("lee meses abreviados con año de dos dígitos e ignora el periodo del convenio", () => {
@@ -67,6 +93,7 @@ describe("readDescriptionHints", () => {
       estimatePeriod: { from: "2026-08-12", to: "2026-08-31" },
       contractPeriod: null,
       contractNumber: null,
+      worksDescription: null,
       workFronts: [],
     });
   });

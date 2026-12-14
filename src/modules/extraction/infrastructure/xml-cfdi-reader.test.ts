@@ -64,6 +64,11 @@ describe("XmlCfdiReader", () => {
       expect(invoice.concepts[0].amount).toBe(164357982);
     });
 
+    it("lee el descuento del comprobante, y cero cuando no lo trae", () => {
+      expect(readInvoice({ discount: "50274.31" }).discount).toBe(5027431);
+      expect(readInvoice().discount).toBe(0);
+    });
+
     it("lee una factura sin retenciones locales", () => {
       const invoice = readInvoice({ localTaxes: "", total: "1160000.00" });
 

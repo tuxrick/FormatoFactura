@@ -83,7 +83,9 @@ export const SAMPLE_PREVIEW: InvoicePreviewData = {
     },
   ],
   contractId: "EJ-OBRA-001-2026",
-  agency: { name: "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS", budgetKeyColumns: [], sanctionLabel: null },
+  unlistedContract: null,
+  agencies: [{ id: "ejemplo-obras", name: "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS" }],
+  agency: { id: "ejemplo-obras", name: "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS", budgetKeyColumns: [], sanctionLabel: null },
   preview: {
     rows: [
       { id: "document-type", before: ["I - Ingreso"], after: ["FACTURA"], state: "ok", field: null },
@@ -100,6 +102,7 @@ export const SAMPLE_PREVIEW: InvoicePreviewData = {
     estimatePeriod: null,
     contractPeriod: null,
     contractNumber: null,
+    worksDescription: null,
     workFronts: [],
   },
 };

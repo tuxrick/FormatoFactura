@@ -125,7 +125,7 @@ export function useInvoiceReview(service: DocumentService, saveFile: SaveFile) {
     if (before.step !== "review") return;
     commit({ ...before, generating: true, generated: null, error: null, problems: [] });
 
-    const payload = toRequestPayload({ ...before.form, contractId: before.data.contractId });
+    const payload = toRequestPayload(before.form);
     const response = await service.generate(before.xml, payload);
     const after = current.current;
     if (after.step !== "review") return;

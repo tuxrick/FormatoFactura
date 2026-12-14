@@ -30,6 +30,7 @@ export const SAMPLE_COMPANY: Company = {
 
 export const SAMPLE_AGENCY: Agency = {
   id: "ejemplo-obras",
+  label: null,
   rfc: "GEJ020202BBB",
   recipientName: "GOBIERNO DE EJEMPLO / DIRECCIÓN DE OBRAS",
   payerName: "GOBIERNO DE EJEMPLO, DIRECCIÓN DE OBRAS",
@@ -59,6 +60,7 @@ export const SAMPLE_CONTRACT: Contract = {
 
 export const SAMPLE_REQUEST: EstimateRequest = {
   contractId: SAMPLE_CONTRACT.id,
+  unlistedContract: null,
   estimate: { number: 1, period: { from: "2026-11-01", to: "2026-11-15" } },
   billedFront: "FRENTE 01 COLONIA CENTRO",
   sanctionAmount: 0,
@@ -82,6 +84,10 @@ export class InMemoryCatalogRepository implements CatalogRepository {
 
   async findAgency(id: string) {
     return this.catalog.agencies.find((agency) => agency.id === id) ?? null;
+  }
+
+  async listAgencies(rfc: string) {
+    return this.catalog.agencies.filter((agency) => agency.rfc === rfc);
   }
 
   async findContract(id: string) {
