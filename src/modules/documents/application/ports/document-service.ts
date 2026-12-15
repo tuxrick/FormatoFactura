@@ -15,7 +15,7 @@ export interface RequestPayload {
   /** A catalog contract; null when `unlistedContract` describes the one billed. */
   contractId: string | null;
   unlistedContract: UnlistedContractPayload | null;
-  estimate: { number: number; period: { from: string; to: string } | null } | null;
+  estimate: { number: string; period: { from: string; to: string } | null } | null;
   billedFront: string | null;
   /** Decimal text, e.g. "1250.50". */
   sanctionAmount: string;

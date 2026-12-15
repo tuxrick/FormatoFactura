@@ -61,7 +61,7 @@ export const SAMPLE_CONTRACT: Contract = {
 export const SAMPLE_REQUEST: EstimateRequest = {
   contractId: SAMPLE_CONTRACT.id,
   unlistedContract: null,
-  estimate: { number: 1, period: { from: "2026-11-01", to: "2026-11-15" } },
+  estimate: { number: "1", period: { from: "2026-11-01", to: "2026-11-15" } },
   billedFront: "FRENTE 01 COLONIA CENTRO",
   sanctionAmount: 0,
   budgetKey: [],

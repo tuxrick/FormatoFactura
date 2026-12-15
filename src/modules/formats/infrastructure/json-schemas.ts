@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isIsoDate } from "@/shared/lib/dates";
 import { parseAmountToCents } from "@/shared/lib/money";
+import { normalizeEstimateNumber } from "../domain/estimate-number";
 import { COMPLETABLE_FIELDS } from "../domain/missing-data";
 
 /**
@@ -9,6 +10,16 @@ import { COMPLETABLE_FIELDS } from "../domain/missing-data";
  * as "YYYY-MM-DD"; both are checked and converted here.
  */
 const text = z.string().trim().min(1);
+
+/** A number, or text such as "ED-07": what agencies write as the estimate number. */
+const estimateNumber = z.union([z.number(), z.string()]).transform((value, context) => {
+  const number = normalizeEstimateNumber(String(value));
+  if (number === null) {
+    context.addIssue({ code: "custom", message: "Debe ser un número de estimación como 7 o ED-07" });
+    return z.NEVER;
+  }
+  return number;
+});
 
 const isoDate = z.string().refine(isIsoDate, { message: "Debe ser una fecha AAAA-MM-DD válida" });
 
@@ -121,7 +132,7 @@ const unlistedContract = z.object({
 
 const estimateDetails = z.object({
   estimate: z
-    .object({ number: z.number().int().positive(), period: dateRange.nullable().default(null) })
+    .object({ number: estimateNumber, period: dateRange.nullable().default(null) })
     .nullable()
     .default(null),
   billedFront: text.nullable().default(null),

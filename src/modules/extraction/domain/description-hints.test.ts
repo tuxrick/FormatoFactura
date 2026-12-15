@@ -26,7 +26,7 @@ const WORK_FRONTS =
 describe("readDescriptionHints", () => {
   it("lee fechas con diagonales y los dos periodos por su etiqueta", () => {
     expect(readDescriptionHints(SLASHED_DATES)).toEqual({
-      estimateNumber: 1,
+      estimateNumber: "1",
       estimatePeriod: { from: "2026-10-28", to: "2026-11-15" },
       contractPeriod: { from: "2026-10-28", to: "2026-12-31" },
       contractNumber: "EJ-OBRA-IR-1-033-2026",
@@ -62,7 +62,7 @@ describe("readDescriptionHints", () => {
 
   it("lee meses abreviados con año de dos dígitos e ignora el periodo del convenio", () => {
     expect(readDescriptionHints(ABBREVIATED_MONTHS)).toMatchObject({
-      estimateNumber: 2,
+      estimateNumber: "2",
       estimatePeriod: { from: "2026-11-01", to: "2026-11-30" },
       contractPeriod: { from: "2026-10-05", to: "2026-12-25" },
       contractNumber: "EJ-OBRA-LPN-019-2026",
@@ -71,16 +71,22 @@ describe("readDescriptionHints", () => {
 
   it("lee fechas con el mes en letra aunque el contrato venga primero y falte un año", () => {
     expect(readDescriptionHints(LONG_DATES_CONTRACT_FIRST)).toMatchObject({
-      estimateNumber: 2,
+      estimateNumber: "2",
       estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
       contractPeriod: { from: "2026-11-01", to: "2026-12-31" },
       contractNumber: "EJ-OBRA-AD-047-2026",
     });
   });
 
+  it("lee un número de estimación con el prefijo de la dependencia", () => {
+    const hints = readDescriptionHints("POR LA ESTIMACIÓN NO. ED-07  ORDINARIA CORRESPONDIENTE AL CONTRATO EJ-OBRA-048-26");
+
+    expect(hints.estimateNumber).toBe("ED-07");
+  });
+
   it("lee «ESTIM.» y «DEL 2026», sin confundir kilómetros con fechas", () => {
     expect(readDescriptionHints(SHORT_ESTIMATE_ONLY_CONTRACT_PERIOD)).toMatchObject({
-      estimateNumber: 1,
+      estimateNumber: "1",
       estimatePeriod: null,
       contractPeriod: { from: "2026-10-29", to: "2026-12-18" },
       contractNumber: "MUN-DOP-034-2026",
@@ -89,7 +95,7 @@ describe("readDescriptionHints", () => {
 
   it("toma el periodo de ejecución como el de la estimación, aun con saltos de línea", () => {
     expect(readDescriptionHints(EXECUTION_PERIOD_WITH_LINE_BREAKS)).toEqual({
-      estimateNumber: 1,
+      estimateNumber: "1",
       estimatePeriod: { from: "2026-08-12", to: "2026-08-31" },
       contractPeriod: null,
       contractNumber: null,

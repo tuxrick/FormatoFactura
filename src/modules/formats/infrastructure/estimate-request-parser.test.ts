@@ -51,8 +51,20 @@ describe("parseEstimateRequest", () => {
   });
 
   it("acepta una estimación sin periodo", () => {
-    const result = parseEstimateRequest({ contractId: "C-1", estimate: { number: 3 } });
-    expect(result).toMatchObject({ ok: true, request: { estimate: { number: 3, period: null } } });
+    const result = parseEstimateRequest({ contractId: "C-1", estimate: { number: "3" } });
+    expect(result).toMatchObject({ ok: true, request: { estimate: { number: "3", period: null } } });
+  });
+
+  it("acepta el número de estimación como número o como texto con prefijo", () => {
+    expect(parseEstimateRequest({ contractId: "C-1", estimate: { number: 3 } })).toMatchObject({
+      ok: true,
+      request: { estimate: { number: "3" } },
+    });
+    expect(parseEstimateRequest({ contractId: "C-1", estimate: { number: "ed-07" } })).toMatchObject({
+      ok: true,
+      request: { estimate: { number: "ED-07" } },
+    });
+    expect(parseEstimateRequest({ contractId: "C-1", estimate: { number: "ORDINARIA" } }).ok).toBe(false);
   });
 
   it("convierte la sanción a centavos", () => {
@@ -63,7 +75,7 @@ describe("parseEstimateRequest", () => {
   it("explica cada problema de una solicitud inválida", () => {
     const result = parseEstimateRequest({
       contractId: "",
-      estimate: { number: 0, period: { from: "2026-02-30", to: "2026-03-01" } },
+      estimate: { number: "0", period: { from: "2026-02-30", to: "2026-03-01" } },
       sanctionAmount: "-5",
     });
 
@@ -146,7 +158,7 @@ describe("parseEstimateDraft", () => {
   });
 
   it("valida lo demás igual que una solicitud", () => {
-    expect(parseEstimateDraft({ contractId: "C-1", estimate: { number: 0 } })).toEqual({
+    expect(parseEstimateDraft({ contractId: "C-1", estimate: { number: "0" } })).toEqual({
       ok: false,
       problems: [expect.stringContaining("estimate.number")],
     });

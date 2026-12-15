@@ -292,6 +292,7 @@ ejemplo: el frente se elige entre los lugares y la sanción se captura.
 | --- | --- | --- |
 | `domain/catalog.ts` | Dominio | Empresa (con su diseño), dependencia (con sus reglas) y contrato |
 | `domain/estimate-request.ts` | Dominio | Lo que se captura por factura: contrato (del catálogo o descrito, `UnlistedContract`), número y periodo de la estimación, frente, sanción, clave presupuestal y datos que completan el catálogo |
+| `domain/estimate-number.ts` | Dominio | El número de estimación como se escribe: solo dígitos (`7`, se imprime `07 (SIETE)`) o con el prefijo de la dependencia (`ED-07`, se imprime tal cual) |
 | `domain/missing-data.ts` | Dominio | `COMPLETABLE_FIELDS` y `completeData`: qué datos pueden faltar en el catálogo, con qué se completan y de dónde salió cada uno |
 | `domain/invoice-preview.ts` | Dominio | `composeInvoicePreview`: cada dato como lo trae el CFDI (antes) y como lo imprimirá la factura (después), con su estado: listo, capturado o falta |
 | `domain/formatted-invoice.ts` | Dominio | `composeFormattedInvoice`: el documento con todo redactado y con formato; el QR del SAT |

@@ -26,13 +26,11 @@ export function EstimateFields({
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Field
         label={REVIEW_MESSAGES.estimateNumber}
-        note={detectedNote(form.estimateNumber, detected.estimateNumber?.toString())}
+        note={detectedNote(form.estimateNumber, detected.estimateNumber ?? undefined)}
       >
         <input
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
+          type="text"
+          placeholder="7 o ED-07"
           value={form.estimateNumber}
           onChange={(event) => onChange({ estimateNumber: event.target.value })}
           onBlur={onCommit}

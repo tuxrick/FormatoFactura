@@ -235,7 +235,7 @@ describe("previewInvoice", () => {
   });
 
   describe("con lo que dice la descripción del CFDI", () => {
-    const HINTS = { ...NO_HINTS, contractNumber: "ej-obra-002-2026", estimateNumber: 3 };
+    const HINTS = { ...NO_HINTS, contractNumber: "ej-obra-002-2026", estimateNumber: "3" };
 
     function previewWithHints(hints: typeof NO_HINTS, draft: EstimateDraft = DRAFT) {
       const numbered = { ...SECOND_CONTRACT, number: "EJ-OBRA-002-2026" };

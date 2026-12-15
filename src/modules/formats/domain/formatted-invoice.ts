@@ -1,5 +1,6 @@
 import type { EstimateBreakdown, Invoice } from "@/modules/extraction";
-import { amountInWords, cardinalInWords } from "@/shared/lib/amount-in-words";
+import { amountInWords } from "@/shared/lib/amount-in-words";
+import { estimateNumberText } from "./estimate-number";
 import { formatLongDate, formatTimestamp } from "@/shared/lib/dates";
 import { formatCents, type Cents } from "@/shared/lib/money";
 import type { Agency, Company, CompanyDesign, Contract, DateRange, SignatureBlock } from "./catalog";
@@ -86,10 +87,6 @@ function seriesFolio(invoice: Invoice): string {
 
 function rangeText({ from, to }: DateRange): string {
   return `DEL ${formatLongDate(from)} AL ${formatLongDate(to)}`;
-}
-
-function estimateNumberText(value: number): string {
-  return `${String(value).padStart(2, "0")} (${cardinalInWords(value)})`;
 }
 
 function hasVat(invoice: Invoice): boolean {

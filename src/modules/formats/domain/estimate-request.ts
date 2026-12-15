@@ -43,7 +43,8 @@ export interface EstimateRequest {
 }
 
 export interface Estimate {
-  number: number;
+  /** As written down: "7", or with the agency's prefix, "ED-07". */
+  number: string;
   /** Null when the agency does not print the estimate period. */
   period: DateRange | null;
 }

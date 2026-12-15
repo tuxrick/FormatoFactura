@@ -114,11 +114,13 @@ describe("composeFormattedInvoice", () => {
 
     it("omite el periodo de la estimación cuando la solicitud no lo trae", () => {
       const document = compose({
-        request: { ...SAMPLE_REQUEST, estimate: { number: 1, period: null } },
+        request: { ...SAMPLE_REQUEST, estimate: { number: "1", period: null } },
       });
 
       expect(document.description.details[0].label).toBe("PERIODO DEL CONTRATO");
       expect(document.description.paragraphs[0]).toContain("ESTIMACIÓN No. 01 (UNO)");
+      const prefixed = compose({ request: { ...SAMPLE_REQUEST, estimate: { number: "ED-07", period: null } } });
+      expect(prefixed.description.paragraphs[0]).toContain("ESTIMACIÓN No. ED-07 DEL CONTRATO");
     });
 
     it("omite lo que la solicitud y el contrato no traen", () => {

@@ -11,7 +11,8 @@ export interface DateRangeHint {
 }
 
 export interface DescriptionHints {
-  estimateNumber: number | null;
+  /** As written, e.g. "3" or "ED-07"; plain digits without leading zeros. */
+  estimateNumber: string | null;
   estimatePeriod: DateRangeHint | null;
   contractPeriod: DateRangeHint | null;
   contractNumber: string | null;
@@ -57,7 +58,16 @@ const DATE = String.raw`(?:(\d{1,2})\s*[/-]\s*(\d{1,2})\s*[/-]\s*(\d{4}|\d{2})(?
 
 const DATE_RANGE = new RegExp(String.raw`(?<![\d-])${DATE}\s+AL\s+${DATE}`, "g");
 
-const ESTIMATE_NUMBER = /ESTIM(?:ACION|\.)\s*(?:N[O°º]\s*\.?\s*:?\s*)?(\d{1,3})(?![\d/-])/;
+/** Plain digits lose their leading zeros; a prefixed number keeps its form; zero is no number. */
+function estimateNumberOf(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const digits = /\d+$/.exec(raw)?.[0] ?? "";
+  if (Number(digits) === 0) return null;
+  return raw === digits ? String(Number(digits)) : raw;
+}
+
+/** The number may carry the agency's prefix, as in "ESTIMACIÓN NO. ED-07". */
+const ESTIMATE_NUMBER = /ESTIM(?:ACION|\.)\s*(?:N[O°º]\s*\.?\s*:?\s*)?((?:[A-Z]{1,6}-)?\d{1,3})(?![\d/-])/;
 
 /** A space may follow a hyphen, as in "EJ-MUN- FONDO-024-2026"; it is dropped. */
 const CONTRACT_NUMBER = /CONTRATO\s*(?:N[O°º]\s*\.?\s*:?\s*)?([A-Z0-9]+(?:-[ \t]?[A-Z0-9]+)+)/;
@@ -168,7 +178,7 @@ export function readDescriptionHints(description: string): DescriptionHints {
   const estimateNumber = ESTIMATE_NUMBER.exec(text)?.[1];
   const contractNumber = CONTRACT_NUMBER.exec(text)?.[1];
   return {
-    estimateNumber: estimateNumber && Number(estimateNumber) > 0 ? Number(estimateNumber) : null,
+    estimateNumber: estimateNumberOf(estimateNumber),
     estimatePeriod: estimate,
     contractPeriod: contract,
     contractNumber: contractNumber?.replace(/\s+/g, "") ?? null,

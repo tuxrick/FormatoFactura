@@ -67,7 +67,7 @@ export function toRequestPayload(form: ReviewForm): RequestPayload {
   return {
     contractId: form.unlisted ? null : form.contractId,
     unlistedContract: form.unlisted ? unlistedPayload(form.unlisted) : null,
-    estimate: estimateNumber === "" ? null : { number: Number(estimateNumber), period },
+    estimate: estimateNumber === "" ? null : { number: estimateNumber, period },
     billedFront: form.billedFront.trim() || null,
     sanctionAmount: form.sanctionAmount.trim() || "0",
     budgetKey: form.budgetKey.map((value) => value.trim()),
@@ -128,7 +128,7 @@ export function prefillFromDetected(form: ReviewForm, detected: DescriptionHints
   const period = detected.estimatePeriod;
   return {
     ...form,
-    estimateNumber: form.estimateNumber || (detected.estimateNumber?.toString() ?? ""),
+    estimateNumber: form.estimateNumber || (detected.estimateNumber ?? ""),
     periodFrom: form.periodFrom || (period?.from ?? ""),
     periodTo: form.periodTo || (period?.to ?? ""),
     billedFront: form.billedFront || (detected.workFronts.length === 1 ? detected.workFronts[0] : ""),

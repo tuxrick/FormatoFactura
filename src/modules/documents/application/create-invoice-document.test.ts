@@ -16,7 +16,7 @@ const INVOICE = {
 } as Invoice;
 const BREAKDOWN = { netAmount: 1 } as EstimateBreakdown;
 const HINTS: DescriptionHints = {
-  estimateNumber: 2,
+  estimateNumber: "2",
   estimatePeriod: null,
   contractPeriod: null,
   contractNumber: null,

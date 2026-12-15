@@ -228,7 +228,7 @@ describe("InvoiceReviewScreen", () => {
       expect(lastPayload(service)).toEqual({
         contractId: "EJ-OBRA-001-2026",
         unlistedContract: null,
-        estimate: { number: 2, period: { from: "2026-11-16", to: "2026-11-30" } },
+        estimate: { number: "2", period: { from: "2026-11-16", to: "2026-11-30" } },
         billedFront: "FRENTE 02",
         sanctionAmount: "100.50",
         budgetKey: ["2026"],
@@ -372,7 +372,7 @@ describe("InvoiceReviewScreen", () => {
 
   describe("con lo detectado en el CFDI", () => {
     const DETECTED = {
-      estimateNumber: 2,
+      estimateNumber: "2",
       estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
       contractPeriod: null,
       contractNumber: null,
@@ -386,7 +386,7 @@ describe("InvoiceReviewScreen", () => {
       await chooseXml(user);
 
       await waitFor(() => expect(service.preview).toHaveBeenCalledTimes(2));
-      expect(lastPayload(service).estimate).toEqual({ number: 2, period: { from: "2026-11-16", to: "2026-11-30" } });
+      expect(lastPayload(service).estimate).toEqual({ number: "2", period: { from: "2026-11-16", to: "2026-11-30" } });
       expect((screen.getByLabelText(/Número de estimación/) as HTMLInputElement).value).toBe("2");
       expect(screen.getAllByText("Detectado en el CFDI.")).toHaveLength(3);
       expect(

@@ -38,7 +38,7 @@ describe("toRequestPayload", () => {
     expect(payload).toEqual({
       contractId: "C-1",
       unlistedContract: null,
-      estimate: { number: 2, period: { from: "2026-11-16", to: "2026-11-30" } },
+      estimate: { number: "2", period: { from: "2026-11-16", to: "2026-11-30" } },
       billedFront: "FRENTE 02",
       sanctionAmount: "1500.50",
       budgetKey: ["2026", "6141"],
@@ -73,7 +73,7 @@ describe("toRequestPayload", () => {
   it("manda la estimación sin periodo si falta una de las fechas", () => {
     const payload = toRequestPayload({ ...EMPTY_REVIEW_FORM, estimateNumber: "1", periodFrom: "2026-11-16" });
 
-    expect(payload.estimate).toEqual({ number: 1, period: null });
+    expect(payload.estimate).toEqual({ number: "1", period: null });
   });
 });
 
@@ -164,7 +164,7 @@ describe("unlistedFromDetected", () => {
 
 describe("prefillFromDetected", () => {
   const DETECTED = {
-    estimateNumber: 2,
+    estimateNumber: "2",
     estimatePeriod: { from: "2026-11-16", to: "2026-11-30" },
     contractPeriod: null,
     contractNumber: null,
