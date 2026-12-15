@@ -51,7 +51,7 @@ export interface FormattedInvoice {
   /** The breakdown agencies ask for, in sections separated by a blank line. */
   estimate: AmountLine[][];
   bankLines: string[];
-  budgetKey: { columns: string[]; values: string[] } | null;
+  budgetKey: { columns: string[]; rows: string[][] } | null;
   /** The CFDI's own amounts, as the tax authority certified them. */
   cfdiSummary: AmountLine[];
   amountInWords: string;
@@ -305,7 +305,7 @@ export function composeFormattedInvoice(input: FormattingInput): FormattedInvoic
     bankLines: bankLines(context),
     budgetKey:
       agency.budgetKeyColumns.length > 0
-        ? { columns: agency.budgetKeyColumns, values: request.budgetKey }
+        ? { columns: agency.budgetKeyColumns, rows: request.budgetKey }
         : null,
     cfdiSummary: cfdiSummary(invoice),
     amountInWords: amountInWords(invoice.total),

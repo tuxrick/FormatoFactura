@@ -1,3 +1,4 @@
+import { isValidBudgetKey } from "../domain/budget-key";
 import type { DescriptionHints, EstimateBreakdown, Invoice, InvoiceKind } from "@/modules/extraction";
 import { formatLongDate } from "@/shared/lib/dates";
 import type { Agency, Contract, DateRange } from "../domain/catalog";
@@ -154,8 +155,7 @@ function blockersOf(invoice: Invoice, draft: EstimateDraft, agency: Agency, choi
     if (!number || !worksDescription || !period) blockers.push("incomplete-contract");
   }
   if (invoice.kind === "income" && draft.estimate === null) blockers.push("missing-estimate");
-  const columns = agency.budgetKeyColumns.length;
-  if (columns > 0 && (draft.budgetKey.length !== columns || draft.budgetKey.some((value) => value === ""))) {
+  if (!isValidBudgetKey(agency.budgetKeyColumns, draft.budgetKey)) {
     blockers.push("invalid-budget-key");
   }
   return blockers;

@@ -42,6 +42,11 @@ function amountLines(lines: AmountLine[]): string[] {
   return lines.map((line) => `${line.label}: ${line.amount}`);
 }
 
+/** One line per row of the budget key, each cell with its column. */
+function budgetKeyLines({ columns, rows }: { columns: string[]; rows: string[][] }): string[] {
+  return rows.map((row) => columns.map((column, index) => `${column}: ${row[index] ?? ""}`).join(" · "));
+}
+
 /** Puts the certified invoice side by side with the document it will become. */
 export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
   const { invoice, request, company, agency, contract } = input;
@@ -93,7 +98,7 @@ export function composeInvoicePreview(input: FormattingInput): InvoicePreview {
           row(
             "budget-key",
             [],
-            document.budgetKey.columns.map((column, index) => `${column}: ${document.budgetKey?.values[index] ?? ""}`),
+            budgetKeyLines(document.budgetKey),
           ),
         ]
       : []),

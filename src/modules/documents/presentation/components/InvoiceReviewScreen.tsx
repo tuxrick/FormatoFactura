@@ -13,6 +13,7 @@ import { ContractPicker } from "./ContractPicker";
 import { EstimateFields } from "./EstimateFields";
 import { Feedback } from "./Feedback";
 import { PreviewTable } from "./PreviewTable";
+import { WindowFileDrop } from "./WindowFileDrop";
 import { XmlFilePicker } from "./XmlFilePicker";
 
 interface InvoiceReviewScreenProps {
@@ -152,6 +153,8 @@ export function InvoiceReviewScreen({ service, saveFile }: InvoiceReviewScreenPr
 
   return (
     <main className="mx-auto w-full max-w-[1148px] flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
+      {/* A file dropped anywhere starts over with it, also while reviewing another one. */}
+      <WindowFileDrop enabled={state.step === "review" ? !state.generating : !state.loading} onFile={(file) => void chooseFile(file)} />
       <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.01em]">{REVIEW_MESSAGES.title}</h1>
       <p className="mt-1 text-muted">{REVIEW_MESSAGES.intro}</p>
 

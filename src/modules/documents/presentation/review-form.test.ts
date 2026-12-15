@@ -6,8 +6,7 @@ import {
   prefillFromDetected,
   toRequestPayload,
   unlistedForm,
-  unlistedFromDetected,
-} from "./review-form";
+  unlistedFromDetected, addBudgetKeyRow, removeBudgetKeyRow, setBudgetKeyCell } from "./review-form";
 
 describe("toRequestPayload", () => {
   it("deja sin dato lo que está en blanco", () => {
@@ -31,7 +30,10 @@ describe("toRequestPayload", () => {
       periodTo: "2026-11-30",
       billedFront: "  FRENTE 02 ",
       sanctionAmount: "1500.50",
-      budgetKey: [" 2026 ", "6141"],
+      budgetKey: [
+        [" 2026 ", "6141"],
+        ["", "  "],
+      ],
       supplements: { "issuer.bank": " BANCO ", "issuer.clabe": "   ", "contract.number": undefined },
     });
 
@@ -41,7 +43,7 @@ describe("toRequestPayload", () => {
       estimate: { number: "2", period: { from: "2026-11-16", to: "2026-11-30" } },
       billedFront: "FRENTE 02",
       sanctionAmount: "1500.50",
-      budgetKey: ["2026", "6141"],
+      budgetKey: [["2026", "6141"]],
       supplements: { "issuer.bank": "BANCO" },
     });
   });
@@ -85,11 +87,35 @@ describe("alignWithPreview", () => {
       agency: { ...SAMPLE_PREVIEW.agency, budgetKeyColumns: ["AÑO", "PTDA", "FTE"] },
     };
 
-    const form = alignWithPreview({ ...EMPTY_REVIEW_FORM, budgetKey: ["2026", "6141", "11", "sobra"] }, data);
+    const form = alignWithPreview(
+      { ...EMPTY_REVIEW_FORM, budgetKey: [["2026", "6141", "11", "sobra"], ["2026"]] },
+      data,
+    );
     const empty = alignWithPreview(EMPTY_REVIEW_FORM, data);
+    const without = alignWithPreview({ ...EMPTY_REVIEW_FORM, budgetKey: [["2026"]] }, SAMPLE_PREVIEW);
 
-    expect(form).toMatchObject({ contractId: "ej-bacheo", budgetKey: ["2026", "6141", "11"] });
-    expect(empty.budgetKey).toEqual(["", "", ""]);
+    expect(form).toMatchObject({
+      contractId: "ej-bacheo",
+      budgetKey: [
+        ["2026", "6141", "11"],
+        ["2026", "", ""],
+      ],
+    });
+    expect(empty.budgetKey).toEqual([["", "", ""]]);
+    expect(without.budgetKey).toEqual([]);
+  });
+
+  it("agrega, cambia y quita renglones de la clave presupuestal, sin quitar el primero", () => {
+    const one = { ...EMPTY_REVIEW_FORM, budgetKey: [["2026", "6141"]] };
+
+    const two = addBudgetKeyRow(one, 2);
+    expect(two.budgetKey).toEqual([
+      ["2026", "6141"],
+      ["", ""],
+    ]);
+    expect(setBudgetKeyCell(two, 1, 1, "6152").budgetKey[1]).toEqual(["", "6152"]);
+    expect(removeBudgetKeyRow(two, 1).budgetKey).toEqual([["2026", "6141"]]);
+    expect(removeBudgetKeyRow(two, 0)).toBe(two);
   });
 
   it("prellena el representante que sugiere el catálogo, sin pisar lo escrito", () => {

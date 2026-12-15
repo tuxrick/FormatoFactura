@@ -145,15 +145,28 @@ describe("formatInvoice", () => {
   it("exige un valor por cada columna de la clave presupuestal", async () => {
     const agency = { ...SAMPLE_AGENCY, budgetKeyColumns: ["AÑO", "PTDA"] };
     const result = await formatInvoice(
-      { ...INPUT, request: { ...SAMPLE_REQUEST, budgetKey: ["6"] } },
+      { ...INPUT, request: { ...SAMPLE_REQUEST, budgetKey: [["6"]] } },
       catalogWith({ agencies: [agency] }),
     );
     expect(result).toEqual({ ok: false, reason: "invalid-budget-key" });
   });
 
+  it("acepta varios renglones de clave presupuestal", async () => {
+    const agency = { ...SAMPLE_AGENCY, budgetKeyColumns: ["AÑO", "PTDA"] };
+    const rows = [
+      ["2026", "6141"],
+      ["", "6152"],
+    ];
+    const result = await formatInvoice(
+      { ...INPUT, request: { ...SAMPLE_REQUEST, budgetKey: rows } },
+      catalogWith({ agencies: [agency] }),
+    );
+    expect(result).toMatchObject({ ok: true, document: { budgetKey: { rows } } });
+  });
+
   it("ignora valores de clave presupuestal si la dependencia no la pide", async () => {
     const result = await formatInvoice(
-      { ...INPUT, request: { ...SAMPLE_REQUEST, budgetKey: ["6"] } },
+      { ...INPUT, request: { ...SAMPLE_REQUEST, budgetKey: [["6"]] } },
       new InMemoryCatalogRepository(),
     );
     expect(result.ok).toBe(true);

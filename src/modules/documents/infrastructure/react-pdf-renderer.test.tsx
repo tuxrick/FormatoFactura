@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { FormattedInvoice } from "@/modules/formats";
 import { SAMPLE_DOCUMENT } from "../testing/document-fixtures";
 import { qrCodeDataUrl, ReactPdfRenderer } from "./react-pdf-renderer";
+import { budgetKeyColumnWidths } from "./react-pdf/InvoicePdf";
 
 // A 1x1 transparent PNG, enough to check that logos are drawn.
 const PIXEL_PNG = Buffer.from(
@@ -56,13 +57,27 @@ describe("ReactPdfRenderer", () => {
     expect(pdfText(bytes)).toContain("/Subtype /Image");
   });
 
-  it("incluye la tabla de clave presupuestal y funciona sin serie ni folio", async () => {
+  it("incluye la tabla de clave presupuestal de varios renglones y funciona sin serie ni folio", async () => {
     const bytes = await render({
       seriesFolio: "",
-      budgetKey: { columns: ["AÑO", "PTDA"], values: ["6", "6151"] },
+      budgetKey: {
+        columns: ["AÑO", "PTDA"],
+        rows: [
+          ["6", "6151"],
+          ["", "6152"],
+        ],
+      },
     });
 
     expect(pageCount(bytes)).toBe(1);
+  });
+
+  it("da más ancho a las columnas de la clave presupuestal con textos largos, con un tope", () => {
+    expect(budgetKeyColumnWidths(["AÑO", "NOMBRE DEL PROYECTO"], [["2026", "X".repeat(30)], ["", "X".repeat(200)]])).toEqual([
+      1, 4,
+    ]);
+    expect(budgetKeyColumnWidths(["NOMBRE DEL PROYECTO"], [["OBRA"]])).toEqual(["NOMBRE DEL PROYECTO".length / 12]);
+    expect(budgetKeyColumnWidths(["SUFICIENCIA"], [["EJ-OBRAS-089-2026"]])).toEqual(["EJ-OBRAS-089-2026".length / 8]);
   });
 
   it("guarda el título, el autor y la aplicación en los metadatos", async () => {

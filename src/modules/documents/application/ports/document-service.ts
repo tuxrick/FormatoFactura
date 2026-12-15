@@ -19,7 +19,7 @@ export interface RequestPayload {
   billedFront: string | null;
   /** Decimal text, e.g. "1250.50". */
   sanctionAmount: string;
-  budgetKey: string[];
+  budgetKey: string[][];
   supplements: Supplements;
 }
 

@@ -1,3 +1,4 @@
+import { isValidBudgetKey } from "../domain/budget-key";
 import type { EstimateBreakdown, Invoice } from "@/modules/extraction";
 import type { Contract } from "../domain/catalog";
 import { contractFromUnlisted, type EstimateRequest } from "../domain/estimate-request";
@@ -63,7 +64,7 @@ export async function formatInvoice(
   if (invoice.kind === "income" && request.estimate === null) {
     return { ok: false, reason: "missing-estimate" };
   }
-  if (agency.budgetKeyColumns.length !== request.budgetKey.length && agency.budgetKeyColumns.length > 0) {
+  if (!isValidBudgetKey(agency.budgetKeyColumns, request.budgetKey)) {
     return { ok: false, reason: "invalid-budget-key" };
   }
 

@@ -299,9 +299,9 @@ describe("composeFormattedInvoice", () => {
     it("la muestra con las columnas de la dependencia", () => {
       const document = compose({
         agency: { ...SAMPLE_AGENCY, budgetKeyColumns: ["AÑO", "PTDA"] },
-        request: { ...SAMPLE_REQUEST, budgetKey: ["6", "6151"] },
+        request: { ...SAMPLE_REQUEST, budgetKey: [["6", "6151"]] },
       });
-      expect(document.budgetKey).toEqual({ columns: ["AÑO", "PTDA"], values: ["6", "6151"] });
+      expect(document.budgetKey).toEqual({ columns: ["AÑO", "PTDA"], rows: [["6", "6151"]] });
     });
   });
 

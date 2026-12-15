@@ -86,12 +86,16 @@ describe("previewInvoice", () => {
       contracts: [SAMPLE_CONTRACT],
     });
 
-    const incomplete = await preview({ ...DRAFT, estimate: null, budgetKey: ["2026", ""] }, withBudgetKey);
-    const short = await preview({ ...DRAFT, budgetKey: ["2026"] }, withBudgetKey);
-    const complete = await preview({ ...DRAFT, budgetKey: ["2026", "6141"] }, withBudgetKey);
+    const incomplete = await preview({ ...DRAFT, estimate: null, budgetKey: [["2026", ""]] }, withBudgetKey);
+    const short = await preview({ ...DRAFT, budgetKey: [["2026"]] }, withBudgetKey);
+    const none = await preview({ ...DRAFT, budgetKey: [] }, withBudgetKey);
+    const blankRow = await preview({ ...DRAFT, budgetKey: [["2026", "6141"], ["", ""]] }, withBudgetKey);
+    const complete = await preview({ ...DRAFT, budgetKey: [["2026", "6141"], ["", "6152"]] }, withBudgetKey);
 
     expect(incomplete).toMatchObject({ ok: true, data: { blockers: ["missing-estimate", "invalid-budget-key"] } });
     expect(short).toMatchObject({ ok: true, data: { blockers: ["invalid-budget-key"] } });
+    expect(none).toMatchObject({ ok: true, data: { blockers: ["invalid-budget-key"] } });
+    expect(blankRow).toMatchObject({ ok: true, data: { blockers: ["invalid-budget-key"] } });
     expect(complete).toMatchObject({ ok: true, data: { blockers: [] } });
   });
 

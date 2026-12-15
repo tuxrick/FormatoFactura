@@ -126,10 +126,10 @@ describe("composeInvoicePreview", () => {
     const preview = composeInvoicePreview({
       ...INPUT,
       agency: { ...SAMPLE_AGENCY, budgetKeyColumns: ["AÑO", "PTDA"] },
-      request: { ...SAMPLE_REQUEST, budgetKey: ["2026"] },
+      request: { ...SAMPLE_REQUEST, budgetKey: [["2026"], ["2026", "6141"]] },
     });
 
-    expect(rowOf(preview, "budget-key").after).toEqual(["AÑO: 2026", "PTDA: "]);
+    expect(rowOf(preview, "budget-key").after).toEqual(["AÑO: 2026 · PTDA: ", "AÑO: 2026 · PTDA: 6141"]);
   });
 
   it("describe una nota de crédito como egreso", () => {

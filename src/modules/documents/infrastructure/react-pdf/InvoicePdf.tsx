@@ -124,20 +124,35 @@ function Breakdown({ document, styles }: SectionProps) {
   );
 }
 
+/**
+ * How wide each budget key column is, by its longest text: a long project
+ * name gets room instead of stretching its row down the page.
+ */
+export function budgetKeyColumnWidths(columns: string[], rows: string[][]): number[] {
+  return columns.map((column, index) => {
+    const cells = [column, ...rows.map((row) => row[index] ?? "")];
+    const longest = Math.max(...cells.map((cell) => cell.length));
+    // A word cannot wrap, so the longest one sets the least width, e.g. "EJ-OBRAS-089-2026".
+    const longestWord = Math.max(...cells.flatMap((cell) => cell.split(/\s+/).map((word) => word.length)));
+    return Math.min(Math.max(longest / 12, longestWord / 8, 1), 4);
+  });
+}
+
 function BudgetKey({ document, styles }: SectionProps) {
   if (!document.budgetKey) return null;
-  const { columns, values } = document.budgetKey;
+  const { columns, rows } = document.budgetKey;
+  const widths = budgetKeyColumnWidths(columns, rows);
   return (
     <View style={styles.section} wrap={false}>
       <Text style={[styles.label, { textAlign: "center", marginBottom: 2 }]}>CLAVE PRESUPUESTAL</Text>
       <View style={{ borderWidth: 0.5, borderColor: RULE }}>
-        {[columns, values].map((cells, row) => (
+        {[columns, ...rows].map((cells, row) => (
           <View
             key={row}
-            style={[styles.row, row === 0 ? { borderBottomWidth: 0.5, borderBottomColor: RULE } : {}]}
+            style={[styles.row, row < rows.length ? { borderBottomWidth: 0.5, borderBottomColor: RULE } : {}]}
           >
             {cells.map((cell, index) => (
-              <Text key={index} style={[styles.tableCell, { flex: 1 }, row === 0 ? styles.bold : {}]}>
+              <Text key={index} style={[styles.tableCell, { flex: widths[index] }, row === 0 ? styles.bold : {}]}>
                 {cell}
               </Text>
             ))}

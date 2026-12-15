@@ -137,7 +137,11 @@ const estimateDetails = z.object({
     .default(null),
   billedFront: text.nullable().default(null),
   sanctionAmount: amount.default(0),
-  budgetKey: z.array(z.string().trim()).default([]),
+  /** Rows of cells; a single row may also come as a plain list of cells. */
+  budgetKey: z
+    .union([z.array(z.array(z.string().trim())), z.array(z.string().trim())])
+    .transform((rows) => (rows.every((row) => Array.isArray(row)) ? (rows as string[][]) : [rows as string[]]))
+    .default([]),
   supplements: supplements.default({}),
 });
 

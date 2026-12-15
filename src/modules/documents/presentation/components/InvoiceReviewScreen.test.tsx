@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { InvoicePreviewData } from "@/modules/formats";
@@ -49,11 +49,22 @@ function lastPayload(service: { preview: ReturnType<typeof vi.fn> }): RequestPay
 }
 
 describe("InvoiceReviewScreen", () => {
-  it("pide el XML y dice que no se guarda", () => {
+  it("lee el XML que se arrastra a la ventana", async () => {
+    const { service } = setup();
+
+    fireEvent.drop(window, {
+      dataTransfer: { types: ["Files"], files: [new File([XML], "arrastrado.xml", { type: "text/xml" })] },
+    });
+
+    await waitFor(() => expect(service.preview).toHaveBeenCalledTimes(1));
+    expect(service.preview.mock.calls[0][0]).toBe(XML);
+  });
+
+  it("pide el XML, dice que se puede arrastrar y que no se guarda", () => {
     setup();
 
     expect(screen.getByRole("heading", { level: 1, name: "Generar factura con formato" })).toBeDefined();
-    expect(screen.getByText("Solo el XML del CFDI (versión 4.0). El archivo no se guarda.")).toBeDefined();
+    expect(screen.getByText("Solo el XML del CFDI (versión 4.0). También puedes arrastrarlo a la ventana. El archivo no se guarda.")).toBeDefined();
   });
 
   it("rechaza un archivo que no es XML", async () => {
@@ -231,10 +242,34 @@ describe("InvoiceReviewScreen", () => {
         estimate: { number: "2", period: { from: "2026-11-16", to: "2026-11-30" } },
         billedFront: "FRENTE 02",
         sanctionAmount: "100.50",
-        budgetKey: ["2026"],
+        budgetKey: [["2026"]],
         supplements: {},
       }),
     );
+  });
+
+  it("agrega y quita renglones de la clave presupuestal", async () => {
+    const { service, user } = setup({
+      preview: async () => withData({ agency: { ...SAMPLE_PREVIEW.agency, budgetKeyColumns: ["AÑO", "PTDA"] } }),
+    });
+    await chooseXml(user);
+
+    await user.type(await screen.findByLabelText("AÑO"), "2026");
+    await user.type(screen.getByLabelText("PTDA"), "6141");
+    await user.click(screen.getByRole("button", { name: "Agregar renglón" }));
+    await user.type(screen.getByLabelText("PTDA (Renglón 2)"), "6152");
+    await user.tab();
+
+    await waitFor(() =>
+      expect(lastPayload(service).budgetKey).toEqual([
+        ["2026", "6141"],
+        ["", "6152"],
+      ]),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Quitar renglón 2" }));
+    await waitFor(() => expect(lastPayload(service).budgetKey).toEqual([["2026", "6141"]]));
+    expect(screen.queryByRole("button", { name: /Quitar renglón/ })).toBeNull();
   });
 
   it("marca como opcionales solo la sanción y el frente facturado", async () => {
@@ -272,7 +307,7 @@ describe("InvoiceReviewScreen", () => {
     await chooseXml(user);
 
     expect(await screen.findByText("Captura el número de la estimación.")).toBeDefined();
-    expect(screen.getByText("Captura todas las columnas de la clave presupuestal.")).toBeDefined();
+    expect(screen.getByText("Captura todas las columnas del primer renglón de la clave presupuestal.")).toBeDefined();
     expect(screen.getByText("Revisar el total.")).toBeDefined();
     expect(screen.queryByText(/La factura se generará sin/)).toBeNull();
     expect((screen.getByRole("button", { name: "Generar PDF" }) as HTMLButtonElement).disabled).toBe(true);

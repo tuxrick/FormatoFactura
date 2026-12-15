@@ -26,7 +26,7 @@ export const PREVIEW_STATE_LABELS: Record<PreviewRowState, string> = {
 
 export const BLOCKER_MESSAGES: Record<PreviewBlocker, string> = {
   "missing-estimate": "Captura el número de la estimación.",
-  "invalid-budget-key": "Captura todas las columnas de la clave presupuestal.",
+  "invalid-budget-key": "Captura todas las columnas del primer renglón de la clave presupuestal.",
   "missing-agency": "Elige la dependencia del contrato.",
   "incomplete-contract": "Captura el número, la obra y el periodo del contrato.",
 };
@@ -35,7 +35,8 @@ export const REVIEW_MESSAGES = {
   title: "Generar factura con formato",
   intro: "Sube el XML timbrado. Antes de generar el PDF verás cómo queda cada dato y cuáles faltan.",
   chooseXml: "Elegir XML",
-  acceptedFile: "Solo el XML del CFDI (versión 4.0). El archivo no se guarda.",
+  acceptedFile: "Solo el XML del CFDI (versión 4.0). También puedes arrastrarlo a la ventana. El archivo no se guarda.",
+  dropXml: "Suelta el XML para leer la factura",
   reading: "Leyendo la factura…",
   notXml: "Elige un archivo .xml.",
   changeXml: "Cambiar XML",
@@ -56,6 +57,11 @@ export const REVIEW_MESSAGES = {
   noAgencies:
     "El catálogo no tiene dependencias de este cliente. Hay que darla de alta (domicilio, firmas y clave presupuestal) para generar la factura.",
   estimateSection: "Datos de la estimación",
+  budgetKeySection: "Clave presupuestal",
+  budgetKeyRow: (row: number) => `Renglón ${row}`,
+  addBudgetKeyRow: "Agregar renglón",
+  removeBudgetKeyRow: (row: number) => `Quitar renglón ${row}`,
+  budgetKeyNote: "Si el importe se reparte en varias claves, agrega un renglón por cada una. En los renglones siguientes al primero puedes dejar vacío lo que se repite.",
   estimateNumber: "Número de estimación",
   periodFrom: "Periodo desde",
   periodTo: "Periodo hasta",

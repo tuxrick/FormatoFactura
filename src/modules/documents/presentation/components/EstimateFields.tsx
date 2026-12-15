@@ -1,5 +1,5 @@
 import type { DescriptionHints } from "@/modules/extraction";
-import type { ReviewForm } from "../review-form";
+import { addBudgetKeyRow, removeBudgetKeyRow, setBudgetKeyCell, type ReviewForm } from "../review-form";
 import { REVIEW_MESSAGES } from "../review-messages";
 import { detectedNote, Field, INPUT } from "./Field";
 
@@ -87,19 +87,69 @@ export function EstimateFields({
           </datalist>
         )}
       </div>
-      {budgetKeyColumns.map((column, index) => (
-        <Field key={column} label={column}>
-          <input
-            type="text"
-            value={form.budgetKey[index] ?? ""}
-            onChange={(event) =>
-              onChange({ budgetKey: form.budgetKey.map((value, at) => (at === index ? event.target.value : value)) })
-            }
-            onBlur={onCommit}
-            className={INPUT}
-          />
-        </Field>
-      ))}
+      {budgetKeyColumns.length > 0 && (
+        <BudgetKeyRows form={form} columns={budgetKeyColumns} onChange={onChange} onCommit={onCommit} />
+      )}
     </div>
+  );
+}
+
+interface BudgetKeyRowsProps {
+  form: ReviewForm;
+  columns: string[];
+  onChange: EstimateFieldsProps["onChange"];
+  onCommit: () => void;
+}
+
+/** The budget key table: one row per budget line, which the person can add or remove. */
+function BudgetKeyRows({ form, columns, onChange, onCommit }: BudgetKeyRowsProps) {
+  const many = form.budgetKey.length > 1;
+  return (
+    <fieldset className="col-span-full grid gap-3">
+      <legend className="font-medium">{REVIEW_MESSAGES.budgetKeySection}</legend>
+      <p className="text-[12px] text-muted">{REVIEW_MESSAGES.budgetKeyNote}</p>
+      {form.budgetKey.map((cells, row) => (
+        <div key={row} className="grid gap-2 rounded-control border border-rule p-3">
+          {many && (
+            <div className="flex items-center justify-between text-[12px] text-muted">
+              <span>{REVIEW_MESSAGES.budgetKeyRow(row + 1)}</span>
+              {row > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ budgetKey: removeBudgetKeyRow(form, row).budgetKey }, { refresh: true })}
+                  className="underline"
+                >
+                  {REVIEW_MESSAGES.removeBudgetKeyRow(row + 1)}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {columns.map((column, index) => (
+              <Field key={column} label={many ? `${column} (${REVIEW_MESSAGES.budgetKeyRow(row + 1)})` : column}>
+                <input
+                  type="text"
+                  value={cells[index] ?? ""}
+                  onChange={(event) =>
+                    onChange({ budgetKey: setBudgetKeyCell(form, row, index, event.target.value).budgetKey })
+                  }
+                  onBlur={onCommit}
+                  className={INPUT}
+                />
+              </Field>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div>
+        <button
+          type="button"
+          onClick={() => onChange({ budgetKey: addBudgetKeyRow(form, columns.length).budgetKey })}
+          className="h-8 rounded-control border border-control bg-surface px-3"
+        >
+          {REVIEW_MESSAGES.addBudgetKeyRow}
+        </button>
+      </div>
+    </fieldset>
   );
 }

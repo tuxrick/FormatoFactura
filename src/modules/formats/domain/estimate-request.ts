@@ -36,8 +36,11 @@ export interface EstimateRequest {
   billedFront: string | null;
   /** Late-delivery sanction deducted on top of the CFDI withholdings. */
   sanctionAmount: Cents;
-  /** Values of the budget key table, in the agency's column order. */
-  budgetKey: string[];
+  /**
+   * Rows of the budget key table, each in the agency's column order. Some
+   * agencies split an estimate across several budget lines, one row each.
+   */
+  budgetKey: string[][];
   /** Data the catalog lacks, typed in for this invoice. */
   supplements: Supplements;
 }

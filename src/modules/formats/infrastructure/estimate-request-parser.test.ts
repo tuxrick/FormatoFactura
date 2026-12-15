@@ -67,6 +67,17 @@ describe("parseEstimateRequest", () => {
     expect(parseEstimateRequest({ contractId: "C-1", estimate: { number: "ORDINARIA" } }).ok).toBe(false);
   });
 
+  it("lee la clave presupuestal en renglones, o como un solo renglón si viene plana", () => {
+    expect(parseEstimateRequest({ contractId: "C-1", budgetKey: [["2026", " 6141 "], ["", "6152"]] })).toMatchObject({
+      ok: true,
+      request: { budgetKey: [["2026", "6141"], ["", "6152"]] },
+    });
+    expect(parseEstimateRequest({ contractId: "C-1", budgetKey: ["2026", "6141"] })).toMatchObject({
+      ok: true,
+      request: { budgetKey: [["2026", "6141"]] },
+    });
+  });
+
   it("convierte la sanción a centavos", () => {
     const result = parseEstimateRequest({ contractId: "C-1", sanctionAmount: "1250.50" });
     expect(result).toMatchObject({ ok: true, request: { sanctionAmount: 125050 } });
