@@ -8,6 +8,7 @@ export type {
   FormatInvoiceResult,
 } from "./application/format-invoice";
 export type { CompanyDesign, CompanyLogo, LayoutName, SignatureBlock } from "./domain/catalog";
+export { LAYOUT_NAMES } from "./domain/catalog";
 export type {
   Estimate,
   EstimateDraft,

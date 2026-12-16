@@ -140,7 +140,7 @@ describe("JsonCatalogRepository", () => {
           rfc: "R",
           name: "N",
           legalName: "N, S.A.",
-          design: { layout: "classic", primaryColor: "#000000" },
+          design: { layout: "rounded", primaryColor: "#000000" },
         },
       ],
       agencies: [{ id: "a", rfc: "R", recipientName: "N", payerName: "P" }],
@@ -161,7 +161,7 @@ describe("JsonCatalogRepository", () => {
       address: null,
       bankAccount: null,
       legalRepresentative: null,
-      design: { accentColors: [], logo: null },
+      design: { layout: "rounded", accentColors: [], logo: null },
     });
     expect(await repository.findAgency("a")).toMatchObject({
       label: null,
@@ -197,6 +197,7 @@ describe("JsonCatalogRepository", () => {
     const catalog = await exampleCatalog();
     catalog.companies[0].bankAccount.clabe = "123";
     catalog.companies[0].design.primaryColor = "azul";
+    catalog.companies[0].design.layout = "moderno";
     catalog.contracts[0].period = { from: "2026-12-31", to: "2026-01-01" };
     catalog.contracts[0].contractedAmount = "diez millones";
     await writeCatalog(catalog);
@@ -208,6 +209,7 @@ describe("JsonCatalogRepository", () => {
     expect(error).toBeInstanceOf(InvalidCatalogError);
     expect((error as Error).message).toContain("companies.0.bankAccount.clabe: La CLABE tiene 18 dígitos");
     expect((error as Error).message).toContain("companies.0.design.primaryColor: Debe ser un color #rrggbb");
+    expect((error as Error).message).toContain("companies.0.design.layout");
     expect((error as Error).message).toContain("contracts.0.period: La fecha inicial es posterior a la final");
     expect((error as Error).message).toContain("contracts.0.contractedAmount: Debe ser un importe como 1250.50");
   });

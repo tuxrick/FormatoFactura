@@ -214,7 +214,14 @@ justificarla en `vitest.config.mts`.
 
 - **Diseño por empresa.** Cada empresa emisora conserva su propio diseño
   (logotipo, colores, encabezado, datos bancarios, firmantes). No hay una
-  plantilla única; `formats` guardará un diseño por empresa.
+  plantilla única: cada empresa tiene en el catálogo su `layout`, uno de los
+  diseños de página (`band`, `classic`, `form`, `ledger`, `minimal`,
+  `rounded`, `frame`), además de sus colores y logotipo. Cada diseño cambia el
+  encabezado y también el cuerpo (tipo de letra, títulos de sección, recuadros
+  y renglón del total), así dos empresas no se ven iguales aunque compartan
+  color. Los rasgos de cada diseño están en
+  `documents/infrastructure/react-pdf/theme.ts` (`LAYOUT_TOKENS`) y su
+  encabezado en `headers.tsx`.
 - **Reglas por dependencia.** Lo que cambia según la dependencia receptora es
   el contenido: nombre completo del receptor, deducciones, número de firmas y
   tablas adicionales (por ejemplo la clave presupuestal).

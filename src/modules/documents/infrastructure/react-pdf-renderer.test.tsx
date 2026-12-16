@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { FormattedInvoice } from "@/modules/formats";
+import { LAYOUT_NAMES, type FormattedInvoice } from "@/modules/formats";
 import { SAMPLE_DOCUMENT } from "../testing/document-fixtures";
 import { qrCodeDataUrl, ReactPdfRenderer } from "./react-pdf-renderer";
 import { budgetKeyColumnWidths } from "./react-pdf/InvoicePdf";
@@ -49,6 +49,53 @@ describe("ReactPdfRenderer", () => {
     expect(pdfText(bytes)).toContain("/Subtype /Image");
   });
 
+  it.each(LAYOUT_NAMES)(
+    "genera el diseño %s en una página, con y sin logotipo",
+    async (layout) => {
+      const withLogo = await render({
+        design: { ...SAMPLE_DOCUMENT.design, layout, logo },
+      });
+      const withoutLogo = await render({
+        design: {
+          ...SAMPLE_DOCUMENT.design,
+          layout,
+          accentColors: [],
+          logo: null,
+        },
+      });
+
+      expect(pageCount(withLogo)).toBe(1);
+      expect(pdfText(withLogo)).toContain("/Subtype /Image");
+      expect(pageCount(withoutLogo)).toBe(1);
+    },
+  );
+
+  it("cada diseño se distingue por algo más que el encabezado", async () => {
+    const { LAYOUT_TOKENS } = await import("./react-pdf/theme");
+    const bodies = LAYOUT_NAMES.filter((name) => name !== "classic").map(
+      (name) => {
+        const {
+          font,
+          sectionTitle,
+          descriptionBox,
+          amountsBox,
+          totalRow,
+          labelColor,
+        } = LAYOUT_TOKENS[name];
+        return JSON.stringify([
+          font,
+          sectionTitle,
+          descriptionBox,
+          amountsBox,
+          totalRow,
+          labelColor,
+        ]);
+      },
+    );
+
+    expect(new Set(bodies).size).toBe(bodies.length);
+  });
+
   it("dibuja el logotipo en el diseño de banda y la franja con el color principal si no hay otros", async () => {
     const bytes = await render({
       design: { ...SAMPLE_DOCUMENT.design, accentColors: [], logo },
@@ -73,11 +120,21 @@ describe("ReactPdfRenderer", () => {
   });
 
   it("da más ancho a las columnas de la clave presupuestal con textos largos, con un tope", () => {
-    expect(budgetKeyColumnWidths(["AÑO", "NOMBRE DEL PROYECTO"], [["2026", "X".repeat(30)], ["", "X".repeat(200)]])).toEqual([
-      1, 4,
+    expect(
+      budgetKeyColumnWidths(
+        ["AÑO", "NOMBRE DEL PROYECTO"],
+        [
+          ["2026", "X".repeat(30)],
+          ["", "X".repeat(200)],
+        ],
+      ),
+    ).toEqual([1, 4]);
+    expect(budgetKeyColumnWidths(["NOMBRE DEL PROYECTO"], [["OBRA"]])).toEqual([
+      "NOMBRE DEL PROYECTO".length / 12,
     ]);
-    expect(budgetKeyColumnWidths(["NOMBRE DEL PROYECTO"], [["OBRA"]])).toEqual(["NOMBRE DEL PROYECTO".length / 12]);
-    expect(budgetKeyColumnWidths(["SUFICIENCIA"], [["EJ-OBRAS-089-2026"]])).toEqual(["EJ-OBRAS-089-2026".length / 8]);
+    expect(
+      budgetKeyColumnWidths(["SUFICIENCIA"], [["EJ-OBRAS-089-2026"]]),
+    ).toEqual(["EJ-OBRAS-089-2026".length / 8]);
   });
 
   it("guarda el título, el autor y la aplicación en los metadatos", async () => {
@@ -90,6 +147,8 @@ describe("ReactPdfRenderer", () => {
 
 describe("qrCodeDataUrl", () => {
   it("genera el QR como imagen PNG", async () => {
-    expect(await qrCodeDataUrl("https://example.com")).toMatch(/^data:image\/png;base64,/);
+    expect(await qrCodeDataUrl("https://example.com")).toMatch(
+      /^data:image\/png;base64,/,
+    );
   });
 });

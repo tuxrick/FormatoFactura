@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isIsoDate } from "@/shared/lib/dates";
 import { parseAmountToCents } from "@/shared/lib/money";
+import { LAYOUT_NAMES } from "../domain/catalog";
 import { normalizeEstimateNumber } from "../domain/estimate-number";
 import { COMPLETABLE_FIELDS } from "../domain/missing-data";
 
@@ -65,7 +66,7 @@ export const catalogSchema = z.object({
         .default(null),
       legalRepresentative: z.object({ name: text, title: text }).nullable().default(null),
       design: z.object({
-        layout: z.enum(["band", "classic"]),
+        layout: z.enum(LAYOUT_NAMES),
         primaryColor: color,
         accentColors: z.array(color).default([]),
         /** Relative to the catalog folder. */

@@ -7,8 +7,14 @@ import type { IsoDate } from "@/shared/lib/dates";
  * its invoices, and the contracts between them.
  */
 
-/** Page arrangement a company's design is built on. */
-export type LayoutName = "band" | "classic";
+/**
+ * Page designs a company can take, so invoices from different companies do
+ * not look alike: each one sets the header, the section titles, the boxes and
+ * the type, and the company's colors and logo go on top.
+ */
+export const LAYOUT_NAMES = ["band", "classic", "form", "ledger", "minimal", "rounded", "frame"] as const;
+
+export type LayoutName = (typeof LAYOUT_NAMES)[number];
 
 /**
  * How a company's invoices look. Every company keeps its own design: the
